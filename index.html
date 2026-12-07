@@ -1,265 +1,18 @@
-import csv
-from datetime import datetime
-import http.server
-import io
-import json
-import os
-import re
-import socket
-import socketserver
-import subprocess
-import sys
-import threading
-import urllib.parse
-import webbrowser
-
-import openpyxl
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-
-PORT = 8585
-BASE_DIR = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
-BACKUP_FILE = os.path.join(BASE_DIR, "wolgye_meter_backup.json")
-
-
-# ==============================================================================
-# 1. 월계삼창아파트 296세대 실제 동선 데이터 생성 (4호 제외)
-# ==============================================================================
-def generate_wolgye_units():
-    units = []
-
-    # 1) A동: 계단식 10층, 4개 라인(1-2호, 3-5호, 6-7호, 8-9호), 10층 -> 1층 하향
-    a_cores = [[1, 2], [3, 5], [6, 7], [8, 9]]
-    for core_idx, core in enumerate(a_cores, start=1):
-        core_label = f"{core[0]}-{core[1]}호 라인"
-        for fl in range(10, 0, -1):
-            for idx_in_fl, room in enumerate(core):
-                unit_id = f"A-{fl}{room:02d}"
-                if idx_in_fl == 0:
-                    hint = f"같은 층 맞은편 {fl}{core[1]:02d}호 이동"
-                elif fl > 1:
-                    hint = f"계단으로 {fl - 1}층({fl - 1}{core[0]:02d}호) 하향 이동 ↓"
-                elif core_idx < len(a_cores):
-                    nxt = a_cores[core_idx]
-                    hint = f"다음 계단 라인({nxt[0]}-{nxt[1]}호) 10층으로 이동"
-                else:
-                    hint = "A동 검침 완료 → B동 12층 이동"
-
-                units.append({
-                    "id": len(units) + 1,
-                    "dong": "A동",
-                    "line": core_label,
-                    "type": f"계단식({core_label})",
-                    "floor": fl,
-                    "unit": unit_id,
-                    "hint": hint,
-                    "elec_prev": 1200 + len(units) * 7,
-                    "elec_prev_usage": 280,
-                    "elec_curr": None,
-                    "elec_memo": "",
-                    "water_prev": 450 + len(units) * 3,
-                    "water_prev_usage": 18,
-                    "water_curr": None,
-                    "water_memo": "",
-                })
-
-    # 2) B동: 복도식 12층, [1,2,3,5,6,7,8,9,10,11], 12층 -> 1층 S자 지그재그
-    b_rooms = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]
-    for fl in range(12, 0, -1):
-        is_forward = fl % 2 == 0
-        seq = b_rooms if is_forward else list(reversed(b_rooms))
-        for idx, room in enumerate(seq):
-            unit_id = f"B-{fl}{room:02d}"
-            if idx < len(seq) - 1:
-                arrow = "→" if is_forward else "←"
-                hint = f"복도 이동 {arrow} {fl}{seq[idx + 1]:02d}호"
-            elif fl > 1:
-                stair_side = "11호측" if is_forward else "1호측"
-                hint = f"{stair_side} 비상계단으로 {fl - 1}층({fl - 1}{room:02d}호) 하향 이동 ↓"
-            else:
-                hint = "B동 검침 완료 → C동 12층 이동"
-
-            units.append({
-                "id": len(units) + 1,
-                "dong": "B동",
-                "line": "복도식",
-                "type": "복도식(12층)",
-                "floor": fl,
-                "unit": unit_id,
-                "hint": hint,
-                "elec_prev": 1200 + len(units) * 7,
-                "elec_prev_usage": 260,
-                "elec_curr": None,
-                "elec_memo": "",
-                "water_prev": 450 + len(units) * 3,
-                "water_prev_usage": 16,
-                "water_curr": None,
-                "water_memo": "",
-            })
-
-    # 3) C동: 복도식 12층, [1,2,3,5,6,7,8,9], 12층 -> 1층 S자 지그재그
-    c_rooms = [1, 2, 3, 5, 6, 7, 8, 9]
-    for fl in range(12, 0, -1):
-        is_forward = fl % 2 == 0
-        seq = c_rooms if is_forward else list(reversed(c_rooms))
-        for idx, room in enumerate(seq):
-            unit_id = f"C-{fl}{room:02d}"
-            if idx < len(seq) - 1:
-                arrow = "→" if is_forward else "←"
-                hint = f"복도 이동 {arrow} {fl}{seq[idx + 1]:02d}호"
-            elif fl > 1:
-                stair_side = "9호측" if is_forward else "1호측"
-                hint = f"{stair_side} 비상계단으로 {fl - 1}층({fl - 1}{room:02d}호) 하향 이동 ↓"
-            else:
-                hint = "전체 296세대 검침 완료"
-
-            units.append({
-                "id": len(units) + 1,
-                "dong": "C동",
-                "line": "복도식",
-                "type": "복도식(12층)",
-                "floor": fl,
-                "unit": unit_id,
-                "hint": hint,
-                "elec_prev": 1200 + len(units) * 7,
-                "elec_prev_usage": 250,
-                "elec_curr": None,
-                "elec_memo": "",
-                "water_prev": 450 + len(units) * 3,
-                "water_prev_usage": 15,
-                "water_curr": None,
-                "water_memo": "",
-            })
-
-    return units
-
-
-def load_data():
-    if os.path.exists(BACKUP_FILE):
-        try:
-            with open(BACKUP_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, list) and len(data) == 296:
-                    return data
-        except Exception:
-            pass
-    return generate_wolgye_units()
-
-
-def save_data(data):
-    with open(BACKUP_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-
-def get_lan_ip():
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("8.8.8.8", 80))
-        ip = s.getsockname()[0]
-        s.close()
-        return ip
-    except Exception:
-        return "127.0.0.1"
-
-
-def build_excel_bytes(data, meter):
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    title_kr = "전기" if meter == "elec" else "수도"
-    ws.title = f"{title_kr}_검침대장"
-
-    ws.page_setup.paperSize = ws.PAPERSIZE_A4
-    ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
-    ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.page_setup.fitToWidth = 1
-    ws.page_setup.fitToHeight = 0
-
-    navy = "1E3A5F"
-    header_fill = PatternFill(start_color=navy, end_color=navy, fill_type="solid")
-    zebra_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
-    thin = Side(style="thin", color="CBD5E1")
-    border = Border(left=thin, right=thin, top=thin, bottom=thin)
-
-    ws.merge_cells("A1:I1")
-    today_str = datetime.now().strftime("%Y년 %m월 %d일")
-    ws["A1"] = f"월계삼창아파트 {title_kr} 검침 대장 ({today_str})"
-    ws["A1"].font = Font(name="Malgun Gothic", size=14, bold=True, color=navy)
-    ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
-    ws.row_dimensions[1].height = 28
-
-    headers = ["순번", "동", "구분", "동·호수", "전월지침", "당월지침", "당월사용량", "판정상태", "비고"]
-    ws.row_dimensions[3].height = 24
-    for col_idx, h in enumerate(headers, start=1):
-        c = ws.cell(row=3, column=col_idx, value=h)
-        c.font = Font(name="Malgun Gothic", size=10, bold=True, color="FFFFFF")
-        c.fill = header_fill
-        c.alignment = Alignment(horizontal="center", vertical="center")
-        c.border = border
-
-    for idx, row in enumerate(data, start=1):
-        r = 3 + idx
-        pv = row[f"{meter}_prev"]
-        pu = row[f"{meter}_prev_usage"]
-        cv = row[f"{meter}_curr"]
-        memo = row[f"{meter}_memo"]
-
-        if cv is None:
-            usage = ""
-            status = "미검침"
-        else:
-            usage = int(cv) - int(pv)
-            if usage < 0:
-                status = "오입력 의심 (전월지침 미만)"
-            elif usage == 0:
-                status = "사용량 0 (공실/계량기 확인)"
-            elif pu and pu > 0 and usage >= pu * 1.3:
-                status = "사용량 급증 (+30% 이상)"
-            else:
-                status = "정상"
-
-        vals = [
-            row["id"],
-            row["dong"],
-            row["type"],
-            row["unit"],
-            pv,
-            cv if cv is not None else "",
-            usage,
-            status,
-            memo,
-        ]
-        ws.row_dimensions[r].height = 20
-        for col_idx, val in enumerate(vals, start=1):
-            cell = ws.cell(row=r, column=col_idx, value=val)
-            cell.font = Font(name="Malgun Gothic", size=10)
-            cell.border = border
-            if idx % 2 == 0:
-                cell.fill = zebra_fill
-            if col_idx in (1, 2, 3, 4, 8):
-                ah = "center"
-            elif col_idx in (5, 6, 7):
-                ah = "right"
-            else:
-                ah = "left"
-            cell.alignment = Alignment(horizontal=ah, vertical="center")
-
-    widths = [7, 8, 16, 11, 12, 12, 12, 24, 26]
-    for i, w in enumerate(widths, start=1):
-        ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
-
-    bio = io.BytesIO()
-    wb.save(bio)
-    return bio.getvalue()
-
-
-# ==============================================================================
-# 2. 스마트 검침 UI + 한국어 음성인식 + 키패드 웹 화면 (HTML/CSS/JS)
-# ==============================================================================
-HTML_PAGE = r"""<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>월계삼창아파트 스마트 검침 시스템</title>
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="스마트검침" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%231e3a5f'/%3E%3Ctext x='64' y='56' font-size='44' text-anchor='middle' fill='%23ffffff'%3E%F0%9F%8F%A2%3C/text%3E%3Ctext x='64' y='98' font-family='sans-serif' font-size='24' font-weight='bold' text-anchor='middle' fill='%2393c5fd'%3E%EA%B2%80%EC%B9%A8%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%231e3a5f'/%3E%3Ctext x='64' y='56' font-size='44' text-anchor='middle' fill='%23ffffff'%3E%F0%9F%8F%A2%3C/text%3E%3Ctext x='64' y='98' font-family='sans-serif' font-size='24' font-weight='bold' text-anchor='middle' fill='%2393c5fd'%3E%EA%B2%80%EC%B9%A8%3C/text%3E%3C/svg%3E" />
+  <title>월계삼창아파트 스마트 검침 시스템 (sm2)</title>
+  <!-- 엑셀(.xlsx) 입출력 라이브러리 (SheetJS) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --navy: #1e3a5f;
@@ -282,10 +35,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
     .topbar-actions { display: flex; gap: 8px; align-items: center; }
     .btn-sm {
       border: none; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700;
-      cursor: pointer; background: rgba(255,255,255,0.16); color: #fff;
+      cursor: pointer; background: rgba(255,255,255,0.18); color: #fff;
     }
-    .btn-sm:hover { background: rgba(255,255,255,0.28); }
-    .btn-exit { background: #991b1b; }
+    .btn-sm:hover { background: rgba(255,255,255,0.30); }
 
     .container { max-width: 960px; margin: 0 auto; padding: 14px; }
 
@@ -380,7 +132,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
     .key-btn {
       padding: 15px 0; font-size: 20px; font-weight: 800; border: 1px solid var(--border);
       border-radius: 10px; background: #fff; color: var(--text); cursor: pointer;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05); user-select: none;
     }
     .key-btn:active { background: #e2e8f0; transform: scale(0.98); }
     .key-btn.fn { background: #f1f5f9; font-size: 15px; color: #334155; }
@@ -407,9 +159,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
     .b-none { background: #f1f5f9; color: #64748b; }
 
     .hidden { display: none !important; }
-    .lan-box {
+    .info-box {
       background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px;
-      font-size: 13px; color: #1e3a8a; line-height: 1.6;
+      font-size: 13px; color: #1e3a8a; line-height: 1.65;
     }
   </style>
 </head>
@@ -421,7 +173,6 @@ HTML_PAGE = r"""<!DOCTYPE html>
     </div>
     <div class="topbar-actions">
       <button class="btn-sm" onclick="downloadExcel()">📥 엑셀(.xlsx) 저장</button>
-      <button class="btn-sm btn-exit" onclick="shutdownApp()">종료</button>
     </div>
   </div>
 
@@ -429,7 +180,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
     <div class="tabs">
       <button class="tab-btn active" id="tabBtn1" onclick="switchTab(1)">🎤 현장 검침 (음성/키패드)</button>
       <button class="tab-btn" id="tabBtn2" onclick="switchTab(2)">📋 검침 대장 (296세대)</button>
-      <button class="tab-btn" id="tabBtn3" onclick="switchTab(3)">📂 엑셀 연동 / 폰 연결</button>
+      <button class="tab-btn" id="tabBtn3" onclick="switchTab(3)">📂 엑셀 연동 / 데이터 백업</button>
     </div>
 
     <div class="filter-bar">
@@ -459,6 +210,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       </div>
     </div>
 
+    <!-- TAB 1: 현장 검침 -->
     <div id="view1">
       <div class="card">
         <div class="unit-header">
@@ -532,6 +284,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       </div>
     </div>
 
+    <!-- TAB 2: 검침 대장 -->
     <div id="view2" class="hidden">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -562,19 +315,20 @@ HTML_PAGE = r"""<!DOCTYPE html>
       </div>
     </div>
 
+    <!-- TAB 3: 엑셀 연동 및 백업 관리 -->
     <div id="view3" class="hidden">
       <div class="card">
         <h3 style="margin-top:0;">1️⃣ 관리실 실제 전월지침 엑셀(.xlsx / .csv) 불러오기</h3>
         <p style="font-size:13px; color:#475569;">
           관리비 프로그램에서 추출한 엑셀 파일에 <b>동호수</b>, <b>전월지침</b>(선택: <b>전월사용량</b>) 열이 있으면 현재 선택된 검침(전기/수도)의 296세대 기준값을 한 번에 반영합니다.
         </p>
-        <input type="file" id="excelFile" accept=".xlsx,.csv" style="margin-bottom:10px;" />
+        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="margin-bottom:10px;" />
         <br />
         <button class="btn-save" style="padding:10px 18px; font-size:14px;" onclick="uploadPrevExcel()">📤 실제 전월지침 적용하기</button>
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0;">2️⃣ A4 가로형 검침 대장 엑셀(.xlsx) 저장 및 초기화</h3>
+        <h3 style="margin-top:0;">2️⃣ 검침 대장 엑셀(.xlsx) 저장 및 당월 초기화</h3>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn-save" style="background:var(--navy); padding:11px 18px; font-size:14px;" onclick="downloadExcel()">📥 현재 검침 대장 엑셀(.xlsx) 다운로드</button>
           <button class="btn-nav" style="background:#fee2e2; color:#991b1b; border-color:#fecaca; padding:11px 18px;" onclick="resetCurrentMeter()">🗑️ 당월 입력값 초기화 (새 달 시작)</button>
@@ -582,15 +336,27 @@ HTML_PAGE = r"""<!DOCTYPE html>
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0;">3️⃣ 스마트폰(안드로이드) 연결 안내</h3>
-        <div class="lan-box" id="lanInfo">
-          로컬 서버 주소 확인 중...
+        <h3 style="margin-top:0;">3️⃣ 기기 간 데이터 이동 (JSON 백업 저장 / 복원)</h3>
+        <p style="font-size:13px; color:#475569;">
+          입력한 모든 검침 기록은 현재 기기 브라우저 내부에 실시간 자동 저장됩니다. PC와 스마트폰 사이에 전체 296세대 기록을 옮길 때는 백업 파일을 주고받으세요.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+          <button class="btn-nav" onclick="exportBackupJson()">💾 전체 백업(.json) 내보내기</button>
+          <label class="btn-nav" style="display:inline-block;">
+            📂 백업(.json) 불러오기
+            <input type="file" accept=".json" style="display:none;" onchange="importBackupJson(event)" />
+          </label>
+        </div>
+        <div class="info-box">
+          • <b>스마트폰 앱 설치 방법:</b> GitHub Pages(HTTPS) 주소로 크롬에서 접속 후 우측 상단 <b>[⋮] → [홈 화면에 추가 / 앱 설치]</b>를 누르면 바탕화면에 단독 앱 아이콘이 생성됩니다.<br>
+          • <b>음성 인식 안내:</b> PC 파일 직접 실행(file://)이나 HTTPS 웹 주소에서 크롬/엣지 마이크 권한을 허용하면 즉시 작동합니다.
         </div>
       </div>
     </div>
   </div>
 
   <script>
+    const STORAGE_KEY = 'wolgye_samchang_meter_v2';
     let allUnits = [];
     let filteredIndices = [];
     let currentPos = 0;
@@ -598,14 +364,152 @@ HTML_PAGE = r"""<!DOCTYPE html>
     let recognition = null;
     let isListening = false;
 
-    async function initApp() {
-      const res = await fetch('/api/init');
-      const data = await res.json();
-      allUnits = data.units;
-      document.getElementById('lanInfo').innerHTML =
-        `• 현재 PC 접속 주소: <b>http://localhost:8585</b> (크롬/엣지에서 음성인식 바로 작동)<br>` +
-        `• 동일 와이파이 내 스마트폰 접속 주소: <b>${data.lan_url}</b><br>` +
-        `• 입력된 모든 검침 데이터는 PC 폴더의 <b>wolgye_meter_backup.json</b>에 실시간 자동 저장됩니다.`;
+    // 1. 월계삼창아파트 296세대 실제 동선 데이터 생성 (4호 제외)
+    function generateWolgyeUnits() {
+      const units = [];
+
+      // A동: 계단식 10층, 4개 라인(1-2호, 3-5호, 6-7호, 8-9호), 10층 -> 1층 하향
+      const aCores = [[1, 2], [3, 5], [6, 7], [8, 9]];
+      aCores.forEach((core, coreIdx) => {
+        const coreLabel = `${core[0]}-${core[1]}호 라인`;
+        for (let fl = 10; fl >= 1; fl--) {
+          core.forEach((room, idxInFl) => {
+            const unitId = `A-${fl}${String(room).padStart(2, '0')}`;
+            let hint = '';
+            if (idxInFl === 0) {
+              hint = `같은 층 맞은편 ${fl}${String(core[1]).padStart(2, '0')}호 이동`;
+            } else if (fl > 1) {
+              hint = `계단으로 ${fl - 1}층(${fl - 1}${String(core[0]).padStart(2, '0')}호) 하향 이동 ↓`;
+            } else if (coreIdx + 1 < aCores.length) {
+              const nxt = aCores[coreIdx + 1];
+              hint = `다음 계단 라인(${nxt[0]}-${nxt[1]}호) 10층으로 이동`;
+            } else {
+              hint = 'A동 검침 완료 → B동 12층 이동';
+            }
+
+            units.push({
+              id: units.length + 1,
+              dong: 'A동',
+              line: coreLabel,
+              type: `계단식(${coreLabel})`,
+              floor: fl,
+              unit: unitId,
+              hint: hint,
+              elec_prev: 1200 + units.length * 7,
+              elec_prev_usage: 280,
+              elec_curr: null,
+              elec_memo: '',
+              water_prev: 450 + units.length * 3,
+              water_prev_usage: 18,
+              water_curr: null,
+              water_memo: ''
+            });
+          });
+        }
+      });
+
+      // B동: 복도식 12층, [1,2,3,5,6,7,8,9,10,11], 12층 -> 1층 S자 지그재그
+      const bRooms = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11];
+      for (let fl = 12; fl >= 1; fl--) {
+        const isForward = fl % 2 === 0;
+        const seq = isForward ? [...bRooms] : [...bRooms].reverse();
+        seq.forEach((room, idx) => {
+          const unitId = `B-${fl}${String(room).padStart(2, '0')}`;
+          let hint = '';
+          if (idx < seq.length - 1) {
+            const arrow = isForward ? '→' : '←';
+            hint = `복도 이동 ${arrow} ${fl}${String(seq[idx + 1]).padStart(2, '0')}호`;
+          } else if (fl > 1) {
+            const stairSide = isForward ? '11호측' : '1호측';
+            hint = `${stairSide} 비상계단으로 ${fl - 1}층(${fl - 1}${String(room).padStart(2, '0')}호) 하향 이동 ↓`;
+          } else {
+            hint = 'B동 검침 완료 → C동 12층 이동';
+          }
+
+          units.push({
+            id: units.length + 1,
+            dong: 'B동',
+            line: '복도식',
+            type: '복도식(12층)',
+            floor: fl,
+            unit: unitId,
+            hint: hint,
+            elec_prev: 1200 + units.length * 7,
+            elec_prev_usage: 260,
+            elec_curr: null,
+            elec_memo: '',
+            water_prev: 450 + units.length * 3,
+            water_prev_usage: 16,
+            water_curr: null,
+            water_memo: ''
+          });
+        });
+      }
+
+      // C동: 복도식 12층, [1,2,3,5,6,7,8,9], 12층 -> 1층 S자 지그재그
+      const cRooms = [1, 2, 3, 5, 6, 7, 8, 9];
+      for (let fl = 12; fl >= 1; fl--) {
+        const isForward = fl % 2 === 0;
+        const seq = isForward ? [...cRooms] : [...cRooms].reverse();
+        seq.forEach((room, idx) => {
+          const unitId = `C-${fl}${String(room).padStart(2, '0')}`;
+          let hint = '';
+          if (idx < seq.length - 1) {
+            const arrow = isForward ? '→' : '←';
+            hint = `복도 이동 ${arrow} ${fl}${String(seq[idx + 1]).padStart(2, '0')}호`;
+          } else if (fl > 1) {
+            const stairSide = isForward ? '9호측' : '1호측';
+            hint = `${stairSide} 비상계단으로 ${fl - 1}층(${fl - 1}${String(room).padStart(2, '0')}호) 하향 이동 ↓`;
+          } else {
+            hint = '전체 296세대 검침 완료';
+          }
+
+          units.push({
+            id: units.length + 1,
+            dong: 'C동',
+            line: '복도식',
+            type: '복도식(12층)',
+            floor: fl,
+            unit: unitId,
+            hint: hint,
+            elec_prev: 1200 + units.length * 7,
+            elec_prev_usage: 250,
+            elec_curr: null,
+            elec_memo: '',
+            water_prev: 450 + units.length * 3,
+            water_prev_usage: 15,
+            water_curr: null,
+            water_memo: ''
+          });
+        });
+      }
+
+      return units;
+    }
+
+    function loadUnits() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === 296) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return generateWolgyeUnits();
+    }
+
+    function persistAll() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(allUnits));
+      } catch (e) {
+        alert('브라우저 저장 공간이 부족합니다. 백업 파일로 저장해 주세요.');
+      }
+    }
+
+    function initApp() {
+      allUnits = loadUnits();
       applyFilter();
     }
 
@@ -732,15 +636,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       onNumberInput();
     }
 
-    async function persistAll() {
-      await fetch('/api/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ units: allUnits })
-      });
-    }
-
-    async function saveAndNext() {
+    function saveAndNext() {
       const raw = document.getElementById('numInput').value.trim();
       if (!raw) {
         alert('저장할 당월지침 숫자를 먼저 입력하거나 음성으로 읽어주세요.');
@@ -758,7 +654,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
 
       u[meter + '_curr'] = val;
       u[meter + '_memo'] = memo;
-      await persistAll();
+      persistAll();
 
       if (currentPos + 1 < filteredIndices.length) {
         currentPos++;
@@ -784,6 +680,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       }
     }
 
+    // 한국어 음성 숫자 변환기
     function parseKoreanSpeech(text) {
       const cleaned = text.replace(/[\s,\.]+/g, '');
       if (/^\d+$/.test(cleaned)) return cleaned;
@@ -913,6 +810,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       });
     }
 
+    // 엑셀(.xlsx / .csv)에서 실제 전월지침 불러오기
     async function uploadPrevExcel() {
       const fileInput = document.getElementById('excelFile');
       if (!fileInput.files || fileInput.files.length === 0) {
@@ -920,190 +818,144 @@ HTML_PAGE = r"""<!DOCTYPE html>
         return;
       }
       const file = fileInput.files[0];
-      const buf = await file.arrayBuffer();
-      const res = await fetch('/api/import_excel?meter=' + meter + '&filename=' + encodeURIComponent(file.name), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/octet-stream' },
-        body: buf
-      });
-      const result = await res.json();
-      if (result.ok) {
-        allUnits = result.units;
+
+      if (typeof XLSX === 'undefined') {
+        alert('엑셀 엔진을 불러오지 못했습니다. 인터넷이 연결된 상태에서 다시 시도해 주세요.');
+        return;
+      }
+
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+        const lookup = {};
+        rows.forEach(r => {
+          const uid = String(r['동호수'] || r['동·호수'] || '').trim().toUpperCase();
+          const pv = Number(String(r['전월지침'] ?? '').replace(/[^0-9.-]/g, ''));
+          const puRaw = String(r['전월사용량'] ?? '').replace(/[^0-9.-]/g, '');
+          const pu = puRaw !== '' && !isNaN(Number(puRaw)) ? Number(puRaw) : null;
+          if (uid && !isNaN(pv)) {
+            lookup[uid] = { pv, pu };
+          }
+        });
+
+        let updated = 0;
+        allUnits.forEach(u => {
+          const key = u.unit.toUpperCase();
+          if (lookup[key]) {
+            u[meter + '_prev'] = lookup[key].pv;
+            if (lookup[key].pu !== null) {
+              u[meter + '_prev_usage'] = lookup[key].pu;
+            }
+            updated++;
+          }
+        });
+
+        if (updated === 0) {
+          alert("일치하는 세대를 찾지 못했습니다. 엑셀 첫 행에 '동호수'와 '전월지침' 열 이름이 있는지 확인해 주세요.");
+          return;
+        }
+
+        persistAll();
         applyFilter();
-        alert(`총 ${result.updated}세대의 전월지침을 실제 데이터로 업데이트했습니다!`);
-      } else {
-        alert('오류: ' + result.error);
+        alert(`총 ${updated}세대의 전월지침을 실제 데이터로 업데이트했습니다!`);
+      } catch (err) {
+        alert('파일을 읽는 중 오류가 발생했습니다: ' + err.message);
       }
     }
 
+    // 검침 대장 엑셀(.xlsx) 내보내기 (오프라인 시 CSV 자동 폴백)
     function downloadExcel() {
-      window.location.href = '/api/export_excel?meter=' + meter;
+      const titleKr = meter === 'elec' ? '전기' : '수도';
+      const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+
+      const sheetRows = allUnits.map(u => {
+        const prev = u[meter + '_prev'];
+        const curr = u[meter + '_curr'];
+        const ev = evaluate(prev, u[meter + '_prev_usage'], curr);
+        return {
+          '순번': u.id,
+          '동': u.dong,
+          '구분': u.type,
+          '동·호수': u.unit,
+          '전월지침': prev,
+          '당월지침': curr !== null ? curr : '',
+          '당월사용량': ev.usage !== null ? ev.usage : '',
+          '판정상태': ev.status.replace(/^[^\w가-힣]+\s*/, ''),
+          '비고': u[meter + '_memo'] || ''
+        };
+      });
+
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.json_to_sheet(sheetRows);
+        ws['!cols'] = [
+          { wch: 7 }, { wch: 8 }, { wch: 16 }, { wch: 11 },
+          { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 24 }, { wch: 26 }
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, `${titleKr}_검침대장`);
+        XLSX.writeFile(wb, `월계삼창아파트_${titleKr}_검침대장_${today}.xlsx`);
+      } else {
+        // 오프라인 환경 폴백: UTF-8 BOM CSV 다운로드
+        const headers = Object.keys(sheetRows[0]);
+        const csvLines = [headers.join(',')].concat(
+          sheetRows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))
+        );
+        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `월계삼창아파트_${titleKr}_검침대장_${today}.csv`;
+        a.click();
+      }
     }
 
-    async function resetCurrentMeter() {
+    function resetCurrentMeter() {
       const label = meter === 'elec' ? '전기' : '수도';
       if (!confirm(`현재 입력된 [${label}] 당월지침 데이터를 모두 초기화하시겠습니까?`)) return;
       allUnits.forEach(u => {
         u[meter + '_curr'] = null;
         u[meter + '_memo'] = '';
       });
-      await persistAll();
+      persistAll();
       renderCurrentUnit();
       renderTable();
       alert(`${label} 당월 검침 데이터가 초기화되었습니다.`);
     }
 
-    async function shutdownApp() {
-      if (!confirm('스마트 검침 프로그램을 종료하시겠습니까?')) return;
-      try { await fetch('/api/shutdown', { method: 'POST' }); } catch (e) {}
-      window.close();
+    function exportBackupJson() {
+      const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const blob = new Blob([JSON.stringify(allUnits, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `wolgye_meter_backup_${today}.json`;
+      a.click();
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data) && data.length === 296) {
+            allUnits = data;
+            persistAll();
+            applyFilter();
+            alert('백업 데이터(296세대)를 성공적으로 복원했습니다!');
+          } else {
+            alert('올바른 월계삼창아파트 백업 파일(296세대)이 아닙니다.');
+          }
+        } catch (err) {
+          alert('백업 파일을 읽는 중 오류가 발생했습니다.');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
     }
 
     initApp();
   </script>
 </body>
 </html>
-"""
-
-
-# ==============================================================================
-# 3. 내장 로컬 웹 서버 핸들러
-# ==============================================================================
-UNITS_DATA = load_data()
-
-
-class SmartMeterHandler(http.server.BaseHTTPRequestHandler):
-    def log_message(self, format, *args):
-        pass
-
-    def _send_json(self, obj, status=200):
-        raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(raw)))
-        self.end_headers()
-        self.wfile.write(raw)
-
-    def do_GET(self):
-        parsed = urllib.parse.urlparse(self.path)
-        if parsed.path == "/" or parsed.path == "/index.html":
-            raw = HTML_PAGE.encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
-
-        elif parsed.path == "/api/init":
-            lan_url = f"http://{get_lan_ip()}:{PORT}"
-            self._send_json({"units": UNITS_DATA, "lan_url": lan_url})
-
-        elif parsed.path == "/api/export_excel":
-            qs = urllib.parse.parse_qs(parsed.query)
-            meter = qs.get("meter", ["elec"])[0]
-            title_kr = "전기" if meter == "elec" else "수도"
-            xlsx_bytes = build_excel_bytes(UNITS_DATA, meter)
-            fname = urllib.parse.quote(f"월계삼창아파트_{title_kr}_검침대장_{datetime.now().strftime('%Y%m%d')}.xlsx")
-            self.send_response(200)
-            self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{fname}")
-            self.send_header("Content-Length", str(len(xlsx_bytes)))
-            self.end_headers()
-            self.wfile.write(xlsx_bytes)
-
-        else:
-            self.send_error(404)
-
-    def do_POST(self):
-        global UNITS_DATA
-        parsed = urllib.parse.urlparse(self.path)
-        length = int(self.headers.get("Content-Length", 0))
-        body = self.rfile.read(length) if length > 0 else b""
-
-        if parsed.path == "/api/save":
-            payload = json.loads(body.decode("utf-8"))
-            UNITS_DATA = payload["units"]
-            save_data(UNITS_DATA)
-            self._send_json({"ok": True})
-
-        elif parsed.path == "/api/import_excel":
-            qs = urllib.parse.parse_qs(parsed.query)
-            meter = qs.get("meter", ["elec"])[0]
-            filename = qs.get("filename", ["data.xlsx"])[0].lower()
-
-            try:
-                lookup = {}
-                if filename.endswith(".csv"):
-                    text = body.decode("utf-8-sig")
-                    reader = csv.DictReader(io.StringIO(text))
-                    for r in reader:
-                        uid = str(r.get("동호수", "")).strip().upper()
-                        pv_s = str(r.get("전월지침", "")).strip()
-                        pu_s = str(r.get("전월사용량", "")).strip()
-                        if uid and pv_s.isdigit():
-                            lookup[uid] = (int(pv_s), int(pu_s) if pu_s.isdigit() else None)
-                else:
-                    wb = openpyxl.load_workbook(io.BytesIO(body), data_only=True)
-                    ws = wb.active
-                    headers = [str(c.value).strip() if c.value is not None else "" for c in ws[1]]
-                    if "동호수" not in headers or "전월지침" not in headers:
-                        self._send_json({"ok": False, "error": "첫 행에 '동호수'와 '전월지침' 열 이름이 있어야 합니다."})
-                        return
-                    i_uid = headers.index("동호수")
-                    i_pv = headers.index("전월지침")
-                    i_pu = headers.index("전월사용량") if "전월사용량" in headers else -1
-                    for row in ws.iter_rows(min_row=2, values_only=True):
-                        if row[i_uid] is not None and row[i_pv] is not None:
-                            uid = str(row[i_uid]).strip().upper()
-                            pv = int(float(row[i_pv]))
-                            pu = int(float(row[i_pu])) if i_pu >= 0 and row[i_pu] is not None else None
-                            lookup[uid] = (pv, pu)
-
-                updated = 0
-                for u in UNITS_DATA:
-                    uid = u["unit"].upper()
-                    if uid in lookup:
-                        u[f"{meter}_prev"] = lookup[uid][0]
-                        if lookup[uid][1] is not None:
-                            u[f"{meter}_prev_usage"] = lookup[uid][1]
-                        updated += 1
-
-                save_data(UNITS_DATA)
-                self._send_json({"ok": True, "updated": updated, "units": UNITS_DATA})
-            except Exception as e:
-                self._send_json({"ok": False, "error": str(e)})
-
-        elif parsed.path == "/api/shutdown":
-            self._send_json({"ok": True})
-            threading.Thread(target=lambda: os._exit(0), daemon=True).start()
-
-        else:
-            self.send_error(404)
-
-
-def open_app_window(url):
-    """Chrome 또는 Edge 앱 모드(--app)로 단독 창 실행, 없으면 기본 브라우저 실행"""
-    candidates = [
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-    ]
-    for path in candidates:
-        if os.path.exists(path):
-            subprocess.Popen([path, f"--app={url}"])
-            return
-    webbrowser.open(url)
-
-
-if __name__ == "__main__":
-    url = f"http://localhost:{PORT}"
-    try:
-        socketserver.TCPServer.allow_reuse_address = True
-        server = socketserver.ThreadingTCPServer(("0.0.0.0", PORT), SmartMeterHandler)
-    except OSError:
-        open_app_window(url)
-        sys.exit(0)
-
-    threading.Timer(0.6, lambda: open_app_window(url)).start()
-    server.serve_forever()
