@@ -57,7 +57,7 @@
     <!-- 상단 고정 컨트롤 바 -->
     <!-- ===================================================================== -->
     <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
-        <div class="max-w-3xl mx-auto px-3 pt-2.5 pb-2 space-y-2">
+        <div class="max-w-md mx-auto px-2 pt-2.5 pb-2 space-y-2">
             <!-- 1행: 단지 타이틀 + 검침 구분 토글 + 검침 월 선택 -->
             <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
@@ -134,7 +134,7 @@
     <!-- ===================================================================== -->
     <!-- 메인 컨텐츠 (3개 탭 뷰) -->
     <!-- ===================================================================== -->
-    <main class="max-w-3xl mx-auto px-3 pt-3">
+    <main class="max-w-md mx-auto px-2 pt-2.5">
 
         <!-- ================================================================= -->
         <!-- 탭 1: 현장 검침 (안드로이드 현장 검침 최적화 레이아웃) -->
@@ -175,27 +175,27 @@
                 </div>
 
                 <!-- 전월지침 / 당월지침 / 예상 사용량 세로 3단 집중 패널 -->
-                <div class="bg-slate-100/70 px-3 pt-2.5 pb-2">
+                <div class="bg-slate-100/70 px-2.5 pt-2.5 pb-2.5">
                     <div class="border-t-2 border-b-2 border-slate-700 divide-y-2 divide-slate-700">
                         <!-- 1단: 전월 지침 -->
-                        <div class="py-2 text-center">
-                            <div class="text-xs font-bold text-slate-600">전월 지침</div>
-                            <div id="fieldPrevVal" class="text-3xl sm:text-4xl font-black text-slate-800 tabular-nums leading-tight mt-0.5">0</div>
-                            <div id="fieldPrevUsage" class="text-[11px] text-slate-400 tabular-nums">전월사용 -</div>
+                        <div class="py-2.5 text-center">
+                            <div class="text-lg sm:text-xl font-extrabold text-slate-700">전월 지침</div>
+                            <div id="fieldPrevVal" class="text-5xl sm:text-6xl font-black text-slate-900 tabular-nums leading-none mt-1">0</div>
+                            <div id="fieldPrevUsage" class="text-sm font-bold text-slate-500 tabular-nums mt-1">전월사용 -</div>
                         </div>
 
                         <!-- 2단: 당월 지침 -->
-                        <div class="py-2.5 text-center">
-                            <div class="text-base sm:text-lg font-black text-emerald-600">당월 지침 (<span id="fieldUnitSymbol">kWh</span>)</div>
-                            <div id="fieldCurrVal" class="text-3xl sm:text-4xl font-black text-slate-900 tabular-nums leading-tight mt-0.5 min-h-[38px]">-</div>
-                            <div id="fieldStatusLabel" class="text-xs font-bold text-slate-400 mt-0.5">미입력</div>
+                        <div class="py-3 text-center">
+                            <div class="text-xl sm:text-2xl font-black text-emerald-600">당월 지침 (<span id="fieldUnitSymbol">kWh</span>)</div>
+                            <div id="fieldCurrVal" class="text-5xl sm:text-6xl font-black text-slate-900 tabular-nums leading-none mt-1 min-h-[52px]">-</div>
+                            <div id="fieldStatusLabel" class="text-sm font-bold text-slate-400 mt-1">미입력</div>
                         </div>
 
                         <!-- 3단: 예상 사용량 -->
-                        <div class="py-2 text-center">
-                            <div class="text-sm sm:text-base font-extrabold text-slate-600">예상 사용량</div>
-                            <div id="fieldUsageVal" class="text-2xl sm:text-3xl font-black text-slate-400 tabular-nums leading-tight mt-0.5">-</div>
-                            <div id="fieldDiffPct" class="text-xs font-bold text-slate-400 tabular-nums mt-0.5">자동계산</div>
+                        <div class="py-2.5 text-center">
+                            <div class="text-lg sm:text-xl font-extrabold text-slate-700">예상 사용량</div>
+                            <div id="fieldUsageVal" class="text-4xl sm:text-5xl font-black text-slate-400 tabular-nums leading-none mt-1">-</div>
+                            <div id="fieldDiffPct" class="text-sm font-bold text-slate-400 tabular-nums mt-1">자동계산</div>
                         </div>
                     </div>
 
@@ -408,7 +408,7 @@
     <!-- 하단 고정 탭 네비게이션 -->
     <!-- ===================================================================== -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg">
-        <div class="max-w-3xl mx-auto grid grid-cols-3">
+        <div class="max-w-md mx-auto grid grid-cols-3">
             <button onclick="switchMainTab('field')" id="nav-tab-field"
                 class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-extrabold">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
@@ -925,30 +925,30 @@
             if (ev.hasReading) {
                 currEl.textContent = String(rec.curr);
                 statusLbl.textContent = '입력됨';
-                statusLbl.className = 'text-[10px] font-extrabold text-emerald-600';
+                statusLbl.className = 'text-sm font-extrabold text-emerald-600 mt-1';
             } else {
                 currEl.textContent = '-';
                 statusLbl.textContent = rec.status !== 'normal' ? getStatusText(rec.status) : '미입력';
-                statusLbl.className = 'text-[10px] font-bold text-slate-400';
+                statusLbl.className = 'text-sm font-bold text-slate-400 mt-1';
             }
 
             const usageEl = document.getElementById('fieldUsageVal');
             const diffEl = document.getElementById('fieldDiffPct');
             if (ev.usage !== null) {
                 usageEl.textContent = ev.usage.toLocaleString();
-                usageEl.className = `text-2xl sm:text-3xl font-black tabular-nums leading-tight mt-0.5 ${ev.usage < 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+                usageEl.className = `text-4xl sm:text-5xl font-black tabular-nums leading-none mt-1 ${ev.usage < 0 ? 'text-rose-600' : 'text-emerald-600'}`;
                 if (rec.prevUsage > 0) {
                     const ratio = Math.round(((ev.usage - rec.prevUsage) / rec.prevUsage) * 100);
                     diffEl.textContent = `전월대비 ${ratio >= 0 ? '+' : ''}${ratio}%`;
-                    diffEl.className = `text-[10px] font-bold tabular-nums ${ratio >= 30 ? 'text-amber-600' : 'text-slate-500'}`;
+                    diffEl.className = `text-sm font-bold tabular-nums mt-1 ${ratio >= 30 ? 'text-amber-600' : 'text-slate-500'}`;
                 } else {
                     diffEl.textContent = '정상';
                 }
             } else {
                 usageEl.textContent = '-';
-                usageEl.className = 'text-2xl sm:text-3xl font-black text-slate-400 tabular-nums leading-tight mt-0.5';
+                usageEl.className = 'text-4xl sm:text-5xl font-black text-slate-400 tabular-nums leading-none mt-1';
                 diffEl.textContent = '자동계산';
-                diffEl.className = 'text-[10px] font-bold text-slate-400 tabular-nums';
+                diffEl.className = 'text-sm font-bold text-slate-400 tabular-nums mt-1';
             }
 
             // 이상 징후 배너
