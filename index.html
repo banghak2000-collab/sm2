@@ -87,10 +87,12 @@
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 <select id="buildingFilter" onchange="handleBuildingFilterChange(this.value)"
                     class="bg-slate-100 border border-slate-300 text-slate-900 text-xs font-extrabold px-2.5 py-2 rounded-xl shrink-0 focus:outline-none">
-                    <option value="ALL">전체 296세대 (A→B→C)</option>
+                    <option value="ALL">전체 310개소 (296세대+공용14)</option>
                     <option value="A">A동 계단식 (10F·80세대)</option>
                     <option value="B">B동 복도식 (12F·120세대)</option>
                     <option value="C">C동 복도식 (12F·96세대)</option>
+                    <option value="ELEV">승강기.통신장비 (8개소)</option>
+                    <option value="COMMON">공동메다 (6개소)</option>
                 </select>
 
                 <!-- A동 전용 라인 필터 -->
@@ -403,7 +405,7 @@
             <button onclick="switchMainTab('ledger')" id="nav-tab-ledger"
                 class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                <span class="text-[11px]">검침 대장 (296)</span>
+                <span id="navLedgerLabel" class="text-[11px]">검침 대장 (310)</span>
             </button>
             <button onclick="switchMainTab('excel')" id="nav-tab-excel"
                 class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold">
@@ -607,6 +609,31 @@
                 });
             }
 
+            // 4. 전기 전용 공용·설비 항목: 승강기.통신장비 (8개소) & 공동메다 (6개소)
+            const extraElectricItems = [
+                // 승강기.통신장비 시트 (8개소)
+                { id: 'ELEV-A1', building: 'ELEV', buildingType: '승강기.통신장비', line: 'A동 승강기', lineLabel: 'A동 승강기 메인', floor: 1, unitNum: 1, roomNo: 'A-1호기', shortLabel: 'A-1호기', displayName: 'A동 승강기 1호기', routeDesc: '승강기.통신장비 · A동 승강기 메인', nextHint: '다음 A동 승강기 2호기 지침 입력', sheetName: '승강기.통신장비', rowStart: 4, rowEnd: 18, prevRow: 5, baseRow: 5, readingCol: 2, usageCol: 3, seedPrev: 17297, seedPrevUsage: 47 },
+                { id: 'ELEV-A2', building: 'ELEV', buildingType: '승강기.통신장비', line: 'A동 승강기', lineLabel: 'A동 승강기 메인', floor: 1, unitNum: 2, roomNo: 'A-2호기', shortLabel: 'A-2호기', displayName: 'A동 승강기 2호기', routeDesc: '승강기.통신장비 · A동 승강기 메인', nextHint: '다음 A동 승강기 3호기 지침 입력', sheetName: '승강기.통신장비', rowStart: 4, rowEnd: 18, prevRow: 5, baseRow: 5, readingCol: 4, usageCol: 5, seedPrev: 41787, seedPrevUsage: 179 },
+                { id: 'ELEV-A3', building: 'ELEV', buildingType: '승강기.통신장비', line: 'A동 승강기', lineLabel: 'A동 승강기 메인', floor: 1, unitNum: 3, roomNo: 'A-3호기', shortLabel: 'A-3호기', displayName: 'A동 승강기 3호기', routeDesc: '승강기.통신장비 · A동 승강기 메인', nextHint: '다음 A동 승강기 4호기 지침 입력', sheetName: '승강기.통신장비', rowStart: 4, rowEnd: 18, prevRow: 5, baseRow: 5, readingCol: 6, usageCol: 7, seedPrev: 37523, seedPrevUsage: 173 },
+                { id: 'ELEV-A4', building: 'ELEV', buildingType: '승강기.통신장비', line: 'A동 승강기', lineLabel: 'A동 승강기 메인', floor: 1, unitNum: 4, roomNo: 'A-4호기', shortLabel: 'A-4호기', displayName: 'A동 승강기 4호기', routeDesc: '승강기.통신장비 · A동 승강기 메인', nextHint: 'B-C동 승강기(B동 지침) 이동', sheetName: '승강기.통신장비', rowStart: 4, rowEnd: 18, prevRow: 5, baseRow: 5, readingCol: 8, usageCol: 9, seedPrev: 35694, seedPrevUsage: 157 },
+                { id: 'ELEV-B', building: 'ELEV', buildingType: '승강기.통신장비', line: 'B-C동 승강기', lineLabel: 'B-C동 승강기 메인', floor: 2, unitNum: 1, roomNo: 'B동지침', shortLabel: 'B동지침', displayName: 'B동 승강기 지침', routeDesc: '승강기.통신장비 · B-C동 승강기 메인', nextHint: '다음 C동 승강기 지침 입력', sheetName: '승강기.통신장비', rowStart: 22, rowEnd: 36, prevRow: 23, baseRow: 23, readingCol: 2, usageCol: 3, seedPrev: 63436, seedPrevUsage: 962 },
+                { id: 'ELEV-C', building: 'ELEV', buildingType: '승강기.통신장비', line: 'B-C동 승강기', lineLabel: 'B-C동 승강기 메인', floor: 2, unitNum: 2, roomNo: 'C동지침', shortLabel: 'C동지침', displayName: 'C동 승강기 지침', routeDesc: '승강기.통신장비 · B-C동 승강기 메인', nextHint: 'B-C동 지하 통신장비(딜라이브 CATV) 이동', sheetName: '승강기.통신장비', rowStart: 22, rowEnd: 36, prevRow: 23, baseRow: 23, readingCol: 6, usageCol: 7, seedPrev: 76905, seedPrevUsage: 678 },
+                { id: 'ELEV-DLIVE', building: 'ELEV', buildingType: '승강기.통신장비', line: 'B-C동 통신장비', lineLabel: 'B-C동 지하-케이블TV-인터넷장비', floor: 3, unitNum: 1, roomNo: '딜라이브', shortLabel: '딜라이브', displayName: '딜라이브 CATV-B동지하', routeDesc: '승강기.통신장비 · B-C동 지하 통신장비', nextHint: '다음 브로드밴드-CATV-B동지하 지침 입력', sheetName: '승강기.통신장비', rowStart: 41, rowEnd: 55, prevRow: 42, baseRow: 42, readingCol: 2, usageCol: 3, seedPrev: 7467, seedPrevUsage: 178 },
+                { id: 'ELEV-BROAD', building: 'ELEV', buildingType: '승강기.통신장비', line: 'B-C동 통신장비', lineLabel: 'B-C동 지하-케이블TV-인터넷장비', floor: 3, unitNum: 2, roomNo: '브로드밴드', shortLabel: '브로드밴드', displayName: '브로드밴드-CATV-B동지하', routeDesc: '승강기.통신장비 · B-C동 지하 통신장비', nextHint: '승강기.통신장비 완료 ➔ 공동메다(A메다지침) 이동', sheetName: '승강기.통신장비', rowStart: 41, rowEnd: 55, prevRow: 42, baseRow: 42, readingCol: 4, usageCol: 5, seedPrev: 1089, seedPrevUsage: 87 },
+
+                // 공동메다 시트 (6개소)
+                { id: 'COM-A', building: 'COMMON', buildingType: '공동메다', line: '각동 공동메다', lineLabel: '전기실판넬내 각동 공동메다', floor: 1, unitNum: 1, roomNo: 'A메다', shortLabel: 'A메다', displayName: 'A메다지침 (전기실판넬)', routeDesc: '공동메다 · 전기실판넬내 각동 공동메다', nextHint: '다음 B메다지침 입력', sheetName: '공동메다', rowStart: 4, rowEnd: 18, prevRow: 5, baseRow: 5, readingCol: 2, usageCol: 3, seedPrev: 95449, seedPrevUsage: 1941 },
+                { id: 'COM-B', building: 'COMMON', buildingType: '공동메다', line: '각동 공동메다', lineLabel: '전기실판넬내 각동 공동메다', floor: 1, unitNum: 2, roomNo: 'B메다', shortLabel: 'B메다', displayName: 'B메다지침 (전기실판넬)', routeDesc: '공동메다 · 전기실판넬내 각동 공동메다', nextHint: '다음 C메다지침 입력', sheetName: '공동메다', rowStart: 4, rowEnd: 18, prevRow: 5, baseRow: 5, readingCol: 4, usageCol: 5, seedPrev: 67806, seedPrevUsage: 4504 },
+                { id: 'COM-C', building: 'COMMON', buildingType: '공동메다', line: '각동 공동메다', lineLabel: '전기실판넬내 각동 공동메다', floor: 1, unitNum: 3, roomNo: 'C메다', shortLabel: 'C메다', displayName: 'C메다지침 (전기실판넬)', routeDesc: '공동메다 · 전기실판넬내 각동 공동메다', nextHint: '적선전력계 6번 지침(유효) 이동', sheetName: '공동메다', rowStart: 4, rowEnd: 18, prevRow: 5, baseRow: 5, readingCol: 6, usageCol: 7, seedPrev: 43909, seedPrevUsage: 1429 },
+                { id: 'COM-6', building: 'COMMON', buildingType: '공동메다', line: '적선전력계', lineLabel: '적선전력계', floor: 2, unitNum: 1, roomNo: '6번(유효)', shortLabel: '6번(유효)', displayName: '적선전력계 6번 지침 (유효)', routeDesc: '공동메다 · 적선전력계', nextHint: '다음 적선전력계 7번 지침(무효) 입력', sheetName: '공동메다', rowStart: 22, rowEnd: 37, prevRow: 24, baseRow: 24, readingCol: 2, usageCol: 4, seedPrev: 5919.84, seedPrevUsage: 132.47 },
+                { id: 'COM-7', building: 'COMMON', buildingType: '공동메다', line: '적선전력계', lineLabel: '적선전력계', floor: 2, unitNum: 2, roomNo: '7번(무효)', shortLabel: '7번(무효)', displayName: '적선전력계 7번 지침 (무효)', routeDesc: '공동메다 · 적선전력계', nextHint: '다음 적선전력계 8번 지침(피크) 입력', sheetName: '공동메다', rowStart: 22, rowEnd: 37, prevRow: 24, baseRow: 24, readingCol: 5, usageCol: 7, seedPrev: 0.13, seedPrevUsage: 0.01 },
+                { id: 'COM-8', building: 'COMMON', buildingType: '공동메다', line: '적선전력계', lineLabel: '적선전력계', floor: 2, unitNum: 3, roomNo: '8번(피크)', shortLabel: '8번(피크)', displayName: '적선전력계 8번 지침 (피크)', routeDesc: '공동메다 · 적선전력계', nextHint: '🎉 전체 전기검침(296세대 + 승강기.통신장비 + 공동메다) 최종 완료!', sheetName: '공동메다', rowStart: 22, rowEnd: 37, prevRow: 24, baseRow: 24, readingCol: 8, usageCol: 10, seedPrev: 13.207, seedPrevUsage: 0.264 }
+            ];
+
+            extraElectricItems.forEach(item => {
+                list.push({ ...item, electricOnly: true });
+            });
+
             return list;
         }
 
@@ -617,21 +644,32 @@
                 months.forEach(m => {
                     if (!state.records[mType][m]) state.records[mType][m] = {};
                     units.forEach((u, idx) => {
+                        if (u.electricOnly && mType !== 'electric') return;
                         if (!state.records[mType][m][u.id]) {
-                            const seed = (u.roomNo * 13 + idx * 7);
-                            const prev = mType === 'electric'
-                                ? 12400 + (seed % 7800)
-                                : 840 + (seed % 620);
-                            const prevUsage = mType === 'electric'
-                                ? 210 + (seed % 160)
-                                : 14 + (seed % 18);
-                            state.records[mType][m][u.id] = {
-                                prev,
-                                prevUsage,
-                                curr: null,
-                                status: 'normal',
-                                memo: ''
-                            };
+                            if (u.electricOnly) {
+                                state.records[mType][m][u.id] = {
+                                    prev: u.seedPrev,
+                                    prevUsage: u.seedPrevUsage,
+                                    curr: null,
+                                    status: 'normal',
+                                    memo: ''
+                                };
+                            } else {
+                                const seed = (u.roomNo * 13 + idx * 7);
+                                const prev = mType === 'electric'
+                                    ? 12400 + (seed % 7800)
+                                    : 840 + (seed % 620);
+                                const prevUsage = mType === 'electric'
+                                    ? 210 + (seed % 160)
+                                    : 14 + (seed % 18);
+                                state.records[mType][m][u.id] = {
+                                    prev,
+                                    prevUsage,
+                                    curr: null,
+                                    status: 'normal',
+                                    memo: ''
+                                };
+                            }
                         }
                     });
                 });
@@ -665,6 +703,7 @@
         // =========================================================================
         function getFilteredUnits() {
             return state.units.filter(u => {
+                if (u.electricOnly && state.meterType !== 'electric') return false;
                 if (state.buildingFilter !== 'ALL' && u.building !== state.buildingFilter) return false;
                 if (state.buildingFilter === 'A' && state.lineFilter !== 'ALL' && u.line !== state.lineFilter) return false;
                 return true;
@@ -734,7 +773,34 @@
             }).join('');
 
             // 3. 동 필터 및 A동 라인 필터 표시
-            document.getElementById('buildingFilter').value = state.buildingFilter;
+            const bSelect = document.getElementById('buildingFilter');
+            if (state.meterType === 'electric') {
+                bSelect.innerHTML = `
+                    <option value="ALL">전체 310개소 (296세대+공용14)</option>
+                    <option value="A">A동 계단식 (10F·80세대)</option>
+                    <option value="B">B동 복도식 (12F·120세대)</option>
+                    <option value="C">C동 복도식 (12F·96세대)</option>
+                    <option value="ELEV">승강기.통신장비 (8개소)</option>
+                    <option value="COMMON">공동메다 (6개소)</option>
+                `;
+            } else {
+                if (state.buildingFilter === 'ELEV' || state.buildingFilter === 'COMMON') {
+                    state.buildingFilter = 'ALL';
+                }
+                bSelect.innerHTML = `
+                    <option value="ALL">전체 296세대 (A→B→C)</option>
+                    <option value="A">A동 계단식 (10F·80세대)</option>
+                    <option value="B">B동 복도식 (12F·120세대)</option>
+                    <option value="C">C동 복도식 (12F·96세대)</option>
+                `;
+            }
+            bSelect.value = state.buildingFilter;
+
+            const navLedgerLbl = document.getElementById('navLedgerLabel');
+            if (navLedgerLbl) {
+                navLedgerLbl.textContent = state.meterType === 'electric' ? '검침 대장 (310)' : '검침 대장 (296)';
+            }
+
             const lineSelect = document.getElementById('lineFilter');
             if (state.buildingFilter === 'A') {
                 lineSelect.classList.remove('hidden');
@@ -754,7 +820,8 @@
             qjSelect.innerHTML = filtered.map(u => {
                 const ev = evaluateRecord(getRecord(u.id));
                 const mark = ev.isCompleted ? '✓ ' : '';
-                return `<option value="${u.id}" ${u.id === currUnit.id ? 'selected' : ''}>${mark}${u.displayName} (${u.floor}층)</option>`;
+                const subTxt = u.electricOnly ? u.line : `${u.floor}층`;
+                return `<option value="${u.id}" ${u.id === currUnit.id ? 'selected' : ''}>${mark}${u.displayName} (${subTxt})</option>`;
             }).join('');
 
             // 5. 진행률 게이지 계산
@@ -763,8 +830,11 @@
                 if (evaluateRecord(getRecord(u.id)).isCompleted) doneCount++;
             });
             const pct = filtered.length > 0 ? Math.round((doneCount / filtered.length) * 100) : 0;
+            const unitCounterLabel = (state.buildingFilter === 'ELEV' || state.buildingFilter === 'COMMON' || (state.meterType === 'electric' && state.buildingFilter === 'ALL'))
+                ? '개소'
+                : '세대';
             document.getElementById('progressPct').textContent = `${pct}%`;
-            document.getElementById('progressCounts').textContent = `${doneCount} / ${filtered.length}세대`;
+            document.getElementById('progressCounts').textContent = `${doneCount} / ${filtered.length}${unitCounterLabel}`;
             document.getElementById('progressBarFill').style.width = `${pct}%`;
             document.getElementById('routeSummaryBadge').textContent = currUnit ? currUnit.routeDesc : '';
 
@@ -780,21 +850,24 @@
             }
 
             let sameFloorUnits = [];
-            let dirArrow = '↓';
+            let badgeText = '';
 
-            if (currUnit.building === 'A') {
+            if (currUnit.electricOnly) {
+                sameFloorUnits = state.units.filter(x => x.building === currUnit.building && x.line === currUnit.line);
+                badgeText = `${currUnit.line} →`;
+            } else if (currUnit.building === 'A') {
                 const lineObj = A_LINES.find(l => l.id === currUnit.line);
                 sameFloorUnits = lineObj.units.map(uNum => state.units.find(x => x.id === `A-${currUnit.floor * 100 + uNum}`));
-                dirArrow = '↔';
+                badgeText = `${currUnit.floor}F ↔`;
             } else {
                 const isEven = (currUnit.floor % 2 === 0);
                 const rawUnits = currUnit.building === 'B' ? B_UNITS : C_UNITS;
                 const orderedNums = isEven ? [...rawUnits] : [...rawUnits].reverse();
                 sameFloorUnits = orderedNums.map(uNum => state.units.find(x => x.id === `${currUnit.building}-${currUnit.floor * 100 + uNum}`));
-                dirArrow = isEven ? '→' : '←';
+                badgeText = `${currUnit.floor}F ${isEven ? '→' : '←'}`;
             }
 
-            const dirBadge = `<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-black">${currUnit.floor}F ${dirArrow}</span>`;
+            const dirBadge = `<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-black">${badgeText}</span>`;
             const pills = sameFloorUnits.map(u => {
                 const isCurr = u.id === currUnit.id;
                 const ev = evaluateRecord(getRecord(u.id));
@@ -803,7 +876,8 @@
                 else if (ev.anomaly) cls = 'bg-amber-100 border-amber-400 text-amber-900 font-bold';
                 else if (ev.isCompleted) cls = 'bg-emerald-50 border-emerald-300 text-emerald-800 font-bold';
 
-                return `<button onclick="jumpToUnit('${u.id}')" class="shrink-0 px-2 py-0.5 rounded border text-[10px] tabular-nums transition ${cls}">${u.roomNo}</button>`;
+                const pillLabel = u.electricOnly ? u.shortLabel : u.roomNo;
+                return `<button onclick="jumpToUnit('${u.id}')" class="shrink-0 px-2 py-0.5 rounded border text-[10px] tabular-nums transition ${cls}">${pillLabel}</button>`;
             }).join('');
 
             container.innerHTML = dirBadge + pills;
@@ -822,10 +896,13 @@
             const ev = evaluateRecord(rec);
             const unitSymbol = state.meterType === 'electric' ? 'kWh' : 'm³';
 
-            document.getElementById('fieldBuildingBadge').textContent = `${unit.building}동 ${unit.buildingType}`;
-            document.getElementById('fieldSubInfoBadge').textContent = `${unit.lineLabel} · ${unit.floor}층`;
+            document.getElementById('fieldBuildingBadge').textContent = unit.electricOnly ? unit.buildingType : `${unit.building}동 ${unit.buildingType}`;
+            document.getElementById('fieldSubInfoBadge').textContent = unit.electricOnly ? unit.lineLabel : `${unit.lineLabel} · ${unit.floor}층`;
             document.getElementById('fieldRoomTitle').textContent = unit.displayName;
-            document.getElementById('nextMoveText').textContent = unit.nextHint;
+            const effectiveNextHint = (unit.id === 'C-101' && state.meterType === 'electric' && state.buildingFilter === 'ALL')
+                ? 'C동 완료 ➔ 승강기.통신장비(A동 승강기 1호기) 이동'
+                : unit.nextHint;
+            document.getElementById('nextMoveText').textContent = effectiveNextHint;
             document.getElementById('fieldUnitSymbol').textContent = unitSymbol;
 
             document.getElementById('fieldPrevVal').textContent = rec.prev.toLocaleString();
@@ -957,7 +1034,8 @@
                 renderAll();
 
                 if (currUnit.building !== nextUnit.building) {
-                    showToast(`🏢 ${nextUnit.building}동(${nextUnit.displayName})으로 이동합니다.`);
+                    const destName = nextUnit.electricOnly ? nextUnit.buildingType : `${nextUnit.building}동`;
+                    showToast(`🏢 ${destName}(${nextUnit.displayName})으로 이동합니다.`);
                 } else if (currUnit.floor !== nextUnit.floor) {
                     showToast(`⬇ ${nextUnit.floor}층(${nextUnit.displayName})으로 하향 이동`);
                 }
@@ -1363,11 +1441,44 @@
                 });
             });
 
+            // 전기검침 양식일 경우 '승강기.통신장비' 및 '공동메다' 전월지침도 자동 추출
+            if (mType === 'electric') {
+                const extraUnits = state.units.filter(u => u.electricOnly);
+                extraUnits.forEach(item => {
+                    const sheet = workbook.getWorksheet(item.sheetName);
+                    if (!sheet) return;
+                    let foundPrevRow = -1;
+                    for (let r = item.rowStart; r <= Math.min(item.rowEnd, sheet.rowCount); r++) {
+                        const c1 = getCellPlainText(sheet.getRow(r).getCell(1)).replace(/\s+/g, '');
+                        if (c1.includes('전월')) {
+                            foundPrevRow = r;
+                            break;
+                        } else if (foundPrevRow === -1 && (c1 === `${prevMonthCandidate}월` || c1 === `${prevMonthCandidate}`)) {
+                            foundPrevRow = r;
+                        }
+                    }
+                    if (foundPrevRow === -1) foundPrevRow = item.prevRow;
+                    const pRow = sheet.getRow(foundPrevRow);
+                    const prevVal = getCellNumericValue(pRow.getCell(item.readingCol));
+                    const prevUsageVal = item.usageCol ? getCellNumericValue(pRow.getCell(item.usageCol)) : null;
+                    if (prevVal !== null && !isNaN(prevVal)) {
+                        validMonths.forEach(m => {
+                            const rec = getRecord(item.id, 'electric', m);
+                            rec.prev = prevVal;
+                            if (prevUsageVal !== null && !isNaN(prevUsageVal)) {
+                                rec.prevUsage = prevUsageVal;
+                            }
+                        });
+                        updatedCount++;
+                    }
+                });
+            }
+
             return updatedCount;
         }
 
         /**
-         * ExcelJS를 사용해 업로드된 원본 양식(모든 층 블록·병합 셀·서식·보조시트 유지)에 당월지침 자동 기입 후 다운로드
+         * ExcelJS를 사용해 업로드된 원본 양식(모든 층 블록·병합 셀·서식·승강기.통신장비·공동메다 유지)에 당월지침 자동 기입 후 다운로드
          */
         async function exportToOfficeExcel() {
             const mType = state.meterType;
@@ -1421,6 +1532,32 @@
                     });
                 });
 
+                // 전기검침일 때 '승강기.통신장비' 및 '공동메다' 시트의 해당 월 행에도 자동 기입
+                if (mType === 'electric') {
+                    const extraUnits = state.units.filter(u => u.electricOnly);
+                    extraUnits.forEach(item => {
+                        const rec = getRecord(item.id, 'electric', month);
+                        if (!rec || rec.curr === null || rec.curr === '' || isNaN(Number(rec.curr))) return;
+
+                        const sheet = workbook.getWorksheet(item.sheetName);
+                        if (!sheet) return;
+
+                        let targetRowNum = -1;
+                        for (let r = item.rowStart; r <= Math.min(item.rowEnd, sheet.rowCount); r++) {
+                            const c1 = getCellPlainText(sheet.getRow(r).getCell(1)).replace(/\s+/g, '');
+                            if (c1 === `${month}월` || c1 === `${month}`) {
+                                targetRowNum = r;
+                                break;
+                            }
+                        }
+                        if (targetRowNum === -1) targetRowNum = item.baseRow + month;
+
+                        const targetRow = sheet.getRow(targetRowNum);
+                        targetRow.getCell(item.readingCol).value = Number(rec.curr);
+                        filledCells++;
+                    });
+                }
+
                 const outBuffer = await workbook.xlsx.writeBuffer();
                 const blob = new Blob([outBuffer], {
                     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -1434,7 +1571,8 @@
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
 
-                showToast(`엑셀 다운로드 완료! (총 ${filledCells}세대 당월지침 자동 입력)`);
+                const counterUnit = mType === 'electric' ? '개소' : '세대';
+                showToast(`엑셀 다운로드 완료! (총 ${filledCells}${counterUnit} 당월지침 자동 입력)`);
             } catch (err) {
                 console.error(err);
                 showToast('엑셀 파일 생성 중 오류가 발생했습니다.');
@@ -1499,11 +1637,34 @@
                 });
             });
 
-            // 관리사무소 보조 시트 보존
+            // 관리사무소 보조 시트 ('승강기.통신장비' & '공동메다' 표준 레이아웃 반영)
             const elevatorSheet = workbook.addWorksheet('승강기.통신장비');
-            elevatorSheet.getCell('A1').value = '월계삼창아파트 승강기 및 통신장비 검침 내역';
+            elevatorSheet.getCell('A2').value = 'A동 승강기 메인 검침표';
+            elevatorSheet.getRow(4).values = ['월/호기', '1호기지침', '사용량', '2호기지침', '사용량', '3호기지침', '사용량', '4호기지침', '사용량'];
+            elevatorSheet.getRow(5).values = ['전월', 17297, 47, 41787, 179, 37523, 173, 35694, 157];
+            for (let m = 1; m <= 12; m++) elevatorSheet.getCell(5 + m, 1).value = m;
+
+            elevatorSheet.getCell('A20').value = 'B-C동 승강기 메인 검침표';
+            elevatorSheet.getRow(22).values = ['월/호기', 'B동 지침', '사용량', '', '', 'C동 지침', '사용량'];
+            elevatorSheet.getRow(23).values = ['전월', 63436, 962, '', '', 76905, 678];
+            for (let m = 1; m <= 12; m++) elevatorSheet.getCell(23 + m, 1).value = m;
+
+            elevatorSheet.getCell('A39').value = 'B-C동 지하-케이블TV-인터넷장비 메다 검침표';
+            elevatorSheet.getRow(41).values = ['', '딜라이브 CATV-B동지하', '', '브로드밴드-CATV-B동지하'];
+            elevatorSheet.getRow(42).values = ['전월', 7467, 178, 1089, 87];
+            for (let m = 1; m <= 12; m++) elevatorSheet.getCell(42 + m, 1).value = m;
+
             const commonSheet = workbook.addWorksheet('공동메다');
-            commonSheet.getCell('A1').value = '월계삼창아파트 공동메다(관리실·경비실·가로등) 검침 내역';
+            commonSheet.getCell('A2').value = '각동- 공동 메다 검침표 전기실판넬내';
+            commonSheet.getRow(4).values = ['', 'A메다지침', '사용량', 'B메다지침', '사용량', 'C메다지침', '사용량'];
+            commonSheet.getRow(5).values = ['전월', 95449, 1941, 67806, 4504, 43909, 1429];
+            for (let m = 1; m <= 12; m++) commonSheet.getCell(5 + m, 1).value = m;
+
+            commonSheet.getCell('A20').value = '적 선 전 력 계';
+            commonSheet.getRow(22).values = ['', '6번 지침', '', '사용량', '7번 지침', '', '사용량', '8번 지침', '', '사용량'];
+            commonSheet.getRow(23).values = ['', '유 효', '', '', '무 효', '', '', '피 크'];
+            commonSheet.getRow(24).values = ['전월', 5919.84, '', 132.47, 0.13, '', 0.01, 13.207, '', 0.264];
+            for (let m = 1; m <= 12; m++) commonSheet.getCell(24 + m, 1).value = m;
         }
 
         // =========================================================================
