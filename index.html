@@ -1,961 +1,1744 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#1e3a5f" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="스마트검침" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%231e3a5f'/%3E%3Ctext x='64' y='56' font-size='44' text-anchor='middle' fill='%23ffffff'%3E%F0%9F%8F%A2%3C/text%3E%3Ctext x='64' y='98' font-family='sans-serif' font-size='24' font-weight='bold' text-anchor='middle' fill='%2393c5fd'%3E%EA%B2%80%EC%B9%A8%3C/text%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%231e3a5f'/%3E%3Ctext x='64' y='56' font-size='44' text-anchor='middle' fill='%23ffffff'%3E%F0%9F%8F%A2%3C/text%3E%3Ctext x='64' y='98' font-family='sans-serif' font-size='24' font-weight='bold' text-anchor='middle' fill='%2393c5fd'%3E%EA%B2%80%EC%B9%A8%3C/text%3E%3C/svg%3E" />
-  <title>월계삼창아파트 스마트 검침 시스템 (sm2)</title>
-  <!-- 엑셀(.xlsx) 입출력 라이브러리 (SheetJS) -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <style>
-    :root {
-      --navy: #1e3a5f;
-      --bg: #f1f5f9;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --green: #16a34a;
-      --red: #dc2626;
-      --blue-bg: #eff6ff;
-    }
-    * { box-sizing: border-box; font-family: 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    .topbar {
-      background: var(--navy); color: #fff; padding: 12px 18px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .topbar h1 { margin: 0; font-size: 18px; font-weight: 800; }
-    .topbar .sub { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
-    .topbar-actions { display: flex; gap: 8px; align-items: center; }
-    .btn-sm {
-      border: none; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700;
-      cursor: pointer; background: rgba(255,255,255,0.18); color: #fff;
-    }
-    .btn-sm:hover { background: rgba(255,255,255,0.30); }
-
-    .container { max-width: 960px; margin: 0 auto; padding: 14px; }
-
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .tab-btn {
-      padding: 12px 8px; border: 1px solid var(--border); border-radius: 10px;
-      background: #fff; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer;
-    }
-    .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-
-    .filter-bar {
-      background: #fff; border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-    }
-    .meter-toggle { display: flex; background: #e2e8f0; border-radius: 8px; padding: 3px; }
-    .meter-toggle button {
-      border: none; padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 800;
-      cursor: pointer; background: transparent; color: #475569;
-    }
-    .meter-toggle button.active { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
-
-    select {
-      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 13px; font-weight: 700; background: #fff; color: var(--text);
-    }
-
-    .progress-wrap { width: 100%; }
-    .progress-info { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
-    .progress-bar { width: 100%; height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
-    .progress-fill { height: 100%; background: var(--green); width: 0%; transition: width 0.25s; }
-
-    .card {
-      background: #fff; border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px; box-shadow: 0 2px 8px rgba(15,23,42,0.04); margin-bottom: 12px;
-    }
-    .unit-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .unit-badge { font-size: 12px; font-weight: 700; color: var(--muted); }
-    .unit-title { font-size: 34px; font-weight: 900; color: var(--text); margin: 2px 0; letter-spacing: -0.5px; }
-    .nav-hint {
-      background: var(--blue-bg); color: #1d4ed8; font-size: 13px; font-weight: 800;
-      padding: 8px 12px; border-radius: 8px; margin: 8px 0 12px; border-left: 4px solid #2563eb;
-    }
-
-    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-    .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; text-align: center; }
-    .stat-box .lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
-    .stat-box .val { font-size: 18px; font-weight: 900; color: var(--text); margin-top: 2px; }
-
-    .voice-box {
-      background: #f8fafc; border: 2px dashed #93c5fd; border-radius: 12px;
-      padding: 12px; margin-bottom: 12px; text-align: center;
-    }
-    .voice-row { display: flex; gap: 8px; align-items: center; }
-    .btn-voice {
-      flex: 1; padding: 15px 12px; border: none; border-radius: 10px;
-      background: var(--navy); color: #fff; font-size: 16px; font-weight: 800;
-      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
-    }
-    .btn-voice.listening { background: var(--red); animation: pulse 1.2s infinite; }
-    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.78; } 100% { opacity: 1; } }
-
-    .cont-toggle {
-      display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--border);
-      padding: 10px 12px; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
-    }
-    .voice-transcript { margin-top: 8px; font-size: 13px; font-weight: 700; color: #334155; min-height: 18px; }
-
-    .display-box {
-      background: #0f172a; color: #fff; border-radius: 12px; padding: 12px 16px;
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
-    }
-    .display-box .lbl { font-size: 12px; color: #94a3b8; font-weight: 700; }
-    .display-box input {
-      background: transparent; border: none; color: #fff; font-size: 30px; font-weight: 900;
-      text-align: right; width: 65%; outline: none;
-    }
-
-    .status-banner {
-      padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 800;
-      margin-bottom: 10px; background: #f1f5f9; color: #475569;
-    }
-    .status-banner.ok { background: #dcfce7; color: #166534; }
-    .status-banner.warn { background: #fef3c7; color: #92400e; }
-    .status-banner.err { background: #fee2e2; color: #991b1b; }
-
-    .memo-input {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 13px; margin-bottom: 12px;
-    }
-
-    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .key-btn {
-      padding: 15px 0; font-size: 20px; font-weight: 800; border: 1px solid var(--border);
-      border-radius: 10px; background: #fff; color: var(--text); cursor: pointer;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05); user-select: none;
-    }
-    .key-btn:active { background: #e2e8f0; transform: scale(0.98); }
-    .key-btn.fn { background: #f1f5f9; font-size: 15px; color: #334155; }
-
-    .action-row { display: grid; grid-template-columns: 1fr 2.2fr 1fr; gap: 8px; }
-    .btn-nav {
-      padding: 15px 8px; border: 1px solid var(--border); border-radius: 10px;
-      background: #e2e8f0; color: #1e293b; font-size: 14px; font-weight: 800; cursor: pointer;
-    }
-    .btn-save {
-      padding: 15px 12px; border: none; border-radius: 10px;
-      background: var(--green); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer;
-    }
-
-    .table-wrap { overflow-x: auto; max-height: 520px; border: 1px solid var(--border); border-radius: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
-    th { position: sticky; top: 0; background: var(--navy); color: #fff; padding: 10px 8px; text-align: center; }
-    td { padding: 9px 8px; border-bottom: 1px solid #e2e8f0; text-align: center; }
-    tr:hover { background: #f1f5f9; cursor: pointer; }
-    .badge { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; }
-    .b-ok { background: #dcfce7; color: #166534; }
-    .b-warn { background: #fef3c7; color: #92400e; }
-    .b-err { background: #fee2e2; color: #991b1b; }
-    .b-none { background: #f1f5f9; color: #64748b; }
-
-    .hidden { display: none !important; }
-    .info-box {
-      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px;
-      font-size: 13px; color: #1e3a8a; line-height: 1.65;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAF3klEQVR4nO3dwY0USRSE4Wy04jpCQsKCvWAHWhfghAvrAYf1YF3gBC4gPMGFlRBXLsOptCXUgqqszPfiZfzfEdHdT5URld1TPTW3hxcvHxtg6kn2AEAmCgBrFADWKACsUQBYowCwRgFgjQLAGgWANQoAaxQA1igArFEAWKMAsPZH9gAj3d6/zh7BxuPbj9kjDHGr+vsAhF1PxVKUKgChr6NKGUoUgODXpV4E6QIQ/HWoFkGyAAR/XWpFkCoAwfehUgSZ6wCE34vKeqfvACoHAnkyd4PUHYDwo7XcHKQVgPBjLysPKQUg/LgnIxfhBSD8+JXofIQWgPDjiMichBWA8OOMqLyEFIDwo0dEbqYXgPDjitn5mVoAwo8RZuZI5qsQQIZpBeDsj5Fm5WlKAQg/ZpiRK94CwdrwAnD2x0yj88UOAGtDC8DZHxFG5owdANaGFYCzPyKNyhs7AKwNKQBnf2QYkTt2AFijALB2+bYoWW9/VG6shP9VzEKpvw9A6LXt16fK58ISBSD49Wxrpl4E+c8AhL829fWTLoD6wcMxyut4qQAztzflg4bzZq7nlRxK7gCEf02K6ypXAMWDhHHU1leuAEAkqQKonR0wh9I6SxUAiEYBYE2mAErbIuZTWW+ZAgAZKACsUQBYowCwRgFgjQLAWolfiDniz89/dz3uy6t/JZ4/6jX++/C96zWev3na9Th1S+wAvcE5+tjZzx/1Gr3hv/pYZeULcCU4R55j9vNHvcaIAK9YgvIFAK6gALBGAWCNAsAaBYA1CgBrFADWKACsUQBYowCwRgFgjQLAGgWANQoAaxQA1igArFEAWKMAsEYBYK18Ac7cEaHnOWY/f9RrjLirw4p3hihfgNauBejIY2c/f9RrXAnwiuFvbaH7Ao04i2Y+f9RrrBrkXkvsAEAvCgBrFADWKACsUQBYowCwJlOA2/vX2SMgkMp6yxQAyEABYE2qACrbIuZSWmepAgDR5AqgdHbAeGrrK1eA1vQOEsZQXFfJArSmebDQT3U9ZQvQmu5BwznK6yhdgNa0Dx5+T339SvxCzHYQH99+TJ4ER6kHf1OiAJv9QaUMeqqEfq9UAfYqHmzokf8MAMxEAWCNAsAaBYA1CgBrFADWKACsUQBYowCwRgFgjQLAWtnvAp3x9a93337+t2ef/nnImGWjNpPaPFFuDy9ePnY/WPwLafcW9WfRi6w2k9o8vXq/HbzsW6AjC3vm/42gNpPaPBmWLMDZBYtYYLWZ1ObJslwBehdq5gKrzaQ2T6blCgCcsVQBrp6hZpzh1GZSmyfbUgUAzqIAsEYBYI0CwNpSBbh6xXLGFU+1mdTmybZUAYCzlitA7xlq5plNbSa1eTItV4DWzi9UxMKqzaQ2T5YlC9Da8QWLXFi1mdTmybD016E3it91V5tJbZ6zer8ObVEArI/fBwA6UABYowCwRgFg7VIB+DNFUHAlh+wAsEYBYI0bYyVRm0ltniiXLoS1pn0xTPGmT2ozqc3TI/UzgOoHYcWbPqnNpDZPj6v5W/IzgOJNn9RmUpsny3IFULzpk9pMavNkGlIA1bdBWNuI3C21Ayje9EltJrV5sg0rALsAIo3K21I7AHDW0AKwCyDCyJyxA8Da8AJk7gKKN31Sm0ltnrNG54sdANamFKDiLsCNseY9bpQZuZq2A1QqATfGGv//R5uVp2XfAine9EltJrV5Mlz+OvRvX0Dg69KK33VXm0ltnr2Z7yamF6A1jRKgptlvpUPeAnGBDD0ichP2GYAS4IyovIR+CKYEOCIyJ+E/BaIE+JXofKT8GJQS4J6MXKRdB6AE2MvKQ+qFMEqA1nJzEHId4AiuFfhROAHKfBVC4WAgjsp6y+wAe+wG61IJ/kayABuKsA614G+kC7ChCHWpBn9TogAbilCHevA3pQqwRxn0VAn9XtkC3EMp4lQM+z1LFQA4S+Y6AJCBAsAaBYA1CgBrFADWKACsUQBYowCwRgFgjQLAGgWANQoAaxQA1n4A4RRNJaroX0wAAAAASUVORK5CYII=">
+    <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAF3klEQVR4nO3dwY0USRSE4Wy04jpCQsKCvWAHWhfghAvrAYf1YF3gBC4gPMGFlRBXLsOptCXUgqqszPfiZfzfEdHdT5URld1TPTW3hxcvHxtg6kn2AEAmCgBrFADWKACsUQBYowCwRgFgjQLAGgWANQoAaxQA1igArFEAWKMAsPZH9gAj3d6/zh7BxuPbj9kjDHGr+vsAhF1PxVKUKgChr6NKGUoUgODXpV4E6QIQ/HWoFkGyAAR/XWpFkCoAwfehUgSZ6wCE34vKeqfvACoHAnkyd4PUHYDwo7XcHKQVgPBjLysPKQUg/LgnIxfhBSD8+JXofIQWgPDjiMichBWA8OOMqLyEFIDwo0dEbqYXgPDjitn5mVoAwo8RZuZI5qsQQIZpBeDsj5Fm5WlKAQg/ZpiRK94CwdrwAnD2x0yj88UOAGtDC8DZHxFG5owdANaGFYCzPyKNyhs7AKwNKQBnf2QYkTt2AFijALB2+bYoWW9/VG6shP9VzEKpvw9A6LXt16fK58ISBSD49Wxrpl4E+c8AhL829fWTLoD6wcMxyut4qQAztzflg4bzZq7nlRxK7gCEf02K6ypXAMWDhHHU1leuAEAkqQKonR0wh9I6SxUAiEYBYE2mAErbIuZTWW+ZAgAZKACsUQBYowCwRgFgjQLAWolfiDniz89/dz3uy6t/JZ4/6jX++/C96zWev3na9Th1S+wAvcE5+tjZzx/1Gr3hv/pYZeULcCU4R55j9vNHvcaIAK9YgvIFAK6gALBGAWCNAsAaBYA1CgBrFADWKACsUQBYowCwRgFgjQLAGgWANQoAaxQA1igArFEAWKMAsEYBYK18Ac7cEaHnOWY/f9RrjLirw4p3hihfgNauBejIY2c/f9RrXAnwiuFvbaH7Ao04i2Y+f9RrrBrkXkvsAEAvCgBrFADWKACsUQBYowCwJlOA2/vX2SMgkMp6yxQAyEABYE2qACrbIuZSWmepAgDR5AqgdHbAeGrrK1eA1vQOEsZQXFfJArSmebDQT3U9ZQvQmu5BwznK6yhdgNa0Dx5+T339SvxCzHYQH99+TJ4ER6kHf1OiAJv9QaUMeqqEfq9UAfYqHmzokf8MAMxEAWCNAsAaBYA1CgBrFADWKACsUQBYowCwRgFgjQLAWtnvAp3x9a93337+t2ef/nnImGWjNpPaPFFuDy9ePnY/WPwLafcW9WfRi6w2k9o8vXq/HbzsW6AjC3vm/42gNpPaPBmWLMDZBYtYYLWZ1ObJslwBehdq5gKrzaQ2T6blCgCcsVQBrp6hZpzh1GZSmyfbUgUAzqIAsEYBYI0CwNpSBbh6xXLGFU+1mdTmybZUAYCzlitA7xlq5plNbSa1eTItV4DWzi9UxMKqzaQ2T5YlC9Da8QWLXFi1mdTmybD016E3it91V5tJbZ6zer8ObVEArI/fBwA6UABYowCwRgFg7VIB+DNFUHAlh+wAsEYBYI0bYyVRm0ltniiXLoS1pn0xTPGmT2ozqc3TI/UzgOoHYcWbPqnNpDZPj6v5W/IzgOJNn9RmUpsny3IFULzpk9pMavNkGlIA1bdBWNuI3C21Ayje9EltJrV5sg0rALsAIo3K21I7AHDW0AKwCyDCyJyxA8Da8AJk7gKKN31Sm0ltnrNG54sdANamFKDiLsCNseY9bpQZuZq2A1QqATfGGv//R5uVp2XfAine9EltJrV5Mlz+OvRvX0Dg69KK33VXm0ltnr2Z7yamF6A1jRKgptlvpUPeAnGBDD0ichP2GYAS4IyovIR+CKYEOCIyJ+E/BaIE+JXofKT8GJQS4J6MXKRdB6AE2MvKQ+qFMEqA1nJzEHId4AiuFfhROAHKfBVC4WAgjsp6y+wAe+wG61IJ/kayABuKsA614G+kC7ChCHWpBn9TogAbilCHevA3pQqwRxn0VAn9XtkC3EMp4lQM+z1LFQA4S+Y6AJCBAsAaBYA1CgBrFADWKACsUQBYowCwRgFgjQLAGgWANQoAaxQA1n4A4RRNJaroX0wAAAAASUVORK5CYII=">
+    <title>월계삼창아파트 현장 검침 및 엑셀 자동입력</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- ExcelJS CDN (원본 양식 서식·병합셀 유지 직접 입력용) -->
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .mic-recording {
+            animation: pulseRing 1.4s infinite;
+        }
+        button, select, label {
+            touch-action: manipulation;
+        }
+        body {
+            padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+        }
+        nav {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+    </style>
 </head>
-<body>
-  <div class="topbar">
-    <div>
-      <h1>🏢 월계삼창아파트 스마트 검침 시스템</h1>
-      <div class="sub">A동 계단식(10층·80세대) · B동 복도식(12층·120세대) · C동 복도식(12층·96세대) | 총 296세대</div>
-    </div>
-    <div class="topbar-actions">
-      <button class="btn-sm" onclick="downloadExcel()">📥 엑셀(.xlsx) 저장</button>
-    </div>
-  </div>
+<body class="text-slate-900 antialiased select-none pb-24">
 
-  <div class="container">
-    <div class="tabs">
-      <button class="tab-btn active" id="tabBtn1" onclick="switchTab(1)">🎤 현장 검침 (음성/키패드)</button>
-      <button class="tab-btn" id="tabBtn2" onclick="switchTab(2)">📋 검침 대장 (296세대)</button>
-      <button class="tab-btn" id="tabBtn3" onclick="switchTab(3)">📂 엑셀 연동 / 데이터 백업</button>
-    </div>
+    <!-- ===================================================================== -->
+    <!-- 상단 고정 컨트롤 바 -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+        <div class="max-w-3xl mx-auto px-3 pt-2.5 pb-2 space-y-2">
+            <!-- 1행: 단지 타이틀 + 검침 구분 토글 + 검침 월 선택 -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-black tracking-tight">월계삼창</span>
+                        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">현장 검침 · 엑셀 자동입력</h1>
+                    </div>
+                </div>
 
-    <div class="filter-bar">
-      <div class="meter-toggle">
-        <button id="mElec" class="active" onclick="setMeter('elec')">⚡ 전기 검침</button>
-        <button id="mWater" onclick="setMeter('water')">💧 수도 검침</button>
-      </div>
-      <select id="dongFilter" onchange="onDongChange()">
-        <option value="ALL">전체 단지 (296세대)</option>
-        <option value="A동">A동 계단식 (80세대)</option>
-        <option value="B동">B동 복도식 (120세대)</option>
-        <option value="C동">C동 복도식 (96세대)</option>
-      </select>
-      <select id="lineFilter" class="hidden" onchange="applyFilter()">
-        <option value="ALL">A동 전체 라인</option>
-        <option value="1-2호 라인">1-2호 계단 라인</option>
-        <option value="3-5호 라인">3-5호 계단 라인</option>
-        <option value="6-7호 라인">6-7호 계단 라인</option>
-        <option value="8-9호 라인">8-9호 계단 라인</option>
-      </select>
-      <div class="progress-wrap">
-        <div class="progress-info">
-          <span id="progText">진행률: 0 / 296세대 (0.0%)</span>
-          <span id="unitCounter">1 / 296번째</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- 전기/수도 토글 -->
+                    <div class="grid grid-cols-2 bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+                        <button onclick="switchMeterType('electric')" id="btn-meter-electric"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition">⚡ 전기</button>
+                        <button onclick="switchMeterType('water')" id="btn-meter-water"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition">💧 수도</button>
+                    </div>
+
+                    <!-- 검침 월 선택 -->
+                    <select id="monthSelect" onchange="handleMonthChange(this.value)"
+                        class="bg-slate-800 text-white text-xs font-extrabold px-2.5 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                    </select>
+                </div>
+            </div>
+
+            <!-- 2행: 동 필터 + A동 라인 필터 + 빠른 세대 이동(Quick Jump) -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <select id="buildingFilter" onchange="handleBuildingFilterChange(this.value)"
+                    class="bg-slate-100 border border-slate-300 text-slate-900 text-xs font-extrabold px-2.5 py-2 rounded-xl shrink-0 focus:outline-none">
+                    <option value="ALL">전체 296세대 (A→B→C)</option>
+                    <option value="A">A동 계단식 (10F·80세대)</option>
+                    <option value="B">B동 복도식 (12F·120세대)</option>
+                    <option value="C">C동 복도식 (12F·96세대)</option>
+                </select>
+
+                <!-- A동 전용 라인 필터 -->
+                <select id="lineFilter" onchange="handleLineFilterChange(this.value)"
+                    class="hidden bg-indigo-50 border border-indigo-300 text-indigo-900 text-xs font-extrabold px-2.5 py-2 rounded-xl shrink-0 focus:outline-none">
+                    <option value="ALL">A동 전체 라인</option>
+                    <option value="1-2">1-2라인 (10F→1F)</option>
+                    <option value="3-5">3-5라인 (10F→1F)</option>
+                    <option value="6-7">6-7라인 (10F→1F)</option>
+                    <option value="8-9">8-9라인 (10F→1F)</option>
+                </select>
+
+                <!-- 빠른 세대 이동 (Quick Jump) -->
+                <select id="quickJumpSelect" onchange="handleQuickJump(this.value)"
+                    class="flex-1 min-w-[130px] bg-white border border-slate-300 text-slate-800 text-xs font-bold px-2.5 py-2 rounded-xl focus:outline-none">
+                </select>
+            </div>
+
+            <!-- 3행: 진행률 게이지 및 동선 미니 시각화 -->
+            <div class="bg-slate-50 rounded-xl p-2 border border-slate-200">
+                <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+                    <span class="text-slate-700">
+                        검침 진행률 <strong id="progressPct" class="text-emerald-600 text-xs tabular-nums">0%</strong>
+                        <span class="text-slate-400 mx-1">|</span>
+                        <span id="progressCounts" class="tabular-nums text-slate-600">0 / 296세대</span>
+                    </span>
+                    <span id="routeSummaryBadge" class="text-slate-600 font-extrabold">A동 1-2라인 하향</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mb-1.5">
+                    <div id="progressBarFill" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <!-- 현재 층의 호수 배열 및 진행 방향 화살표 시각화 -->
+                <div id="floorMiniMap" class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5">
+                </div>
+            </div>
         </div>
-        <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
-      </div>
-    </div>
+    </header>
 
-    <!-- TAB 1: 현장 검침 -->
-    <div id="view1">
-      <div class="card">
-        <div class="unit-header">
-          <div>
-            <div class="unit-badge" id="uType">A동 · 계단식(1-2호 라인)</div>
-            <div class="unit-title" id="uName">A-1001</div>
-          </div>
-          <div style="text-align:right;">
-            <span class="badge b-none" id="uStatusBadge">미검침</span>
-          </div>
-        </div>
-        <div class="nav-hint" id="uHint">🧭 다음 이동: 같은 층 맞은편 1002호 이동</div>
+    <!-- ===================================================================== -->
+    <!-- 메인 컨텐츠 (3개 탭 뷰) -->
+    <!-- ===================================================================== -->
+    <main class="max-w-3xl mx-auto px-3 pt-3">
 
-        <div class="stats-grid">
-          <div class="stat-box">
-            <div class="lbl">전월지침</div>
-            <div class="val" id="uPrev">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="lbl">당월지침</div>
-            <div class="val" id="uCurrSaved" style="color:#16a34a;">-</div>
-          </div>
-          <div class="stat-box">
-            <div class="lbl">당월사용량 (전월)</div>
-            <div class="val" id="uUsage">-</div>
-          </div>
-        </div>
+        <!-- ================================================================= -->
+        <!-- 탭 1: 현장 검침 (음성 및 대형 키패드) -->
+        <!-- ================================================================= -->
+        <section id="view-field" class="space-y-3">
+            <!-- 현재 세대 정보 및 다음 이동 방향 안내 카드 -->
+            <div class="bg-white rounded-2xl border-2 border-slate-200 shadow-xs overflow-hidden">
+                <!-- 상단 동/호수 + 이전/다음 탐색 -->
+                <div class="bg-slate-900 text-white px-3.5 py-3 flex items-center justify-between gap-2">
+                    <button onclick="moveSequence(-1)" id="btnPrevUnit"
+                        class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 disabled:opacity-30 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
 
-        <div class="voice-box">
-          <div class="voice-row">
-            <button class="btn-voice" id="micBtn" onclick="toggleVoice()">
-              🎤 음성으로 숫자 읽기
+                    <div class="text-center min-w-0 flex-1">
+                        <div class="flex items-center justify-center gap-1.5 mb-0.5">
+                            <span id="fieldBuildingBadge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-extrabold">A동 계단식</span>
+                            <span id="fieldSubInfoBadge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-xs font-bold">1-2라인 · 10층</span>
+                        </div>
+                        <div id="fieldRoomTitle" class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums">A-1001호</div>
+                    </div>
+
+                    <button onclick="moveSequence(1)" id="btnNextUnit"
+                        class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 disabled:opacity-30 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+
+                <!-- 다음 이동 동선 실시간 가이드 배너 -->
+                <div id="nextMoveBanner" class="bg-indigo-50 border-b border-indigo-100 px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-1.5 font-extrabold text-indigo-900 truncate">
+                        <span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px]">다음 이동</span>
+                        <span id="nextMoveText" class="truncate">같은 층 맞은편 1002호 이동</span>
+                    </div>
+                    <button onclick="jumpToNextPending()" class="shrink-0 text-[11px] font-extrabold text-indigo-700 underline">
+                        미검침 이어하기
+                    </button>
+                </div>
+
+                <!-- 전월지침 / 당월지침 / 예상 사용량 3단 비교 패널 -->
+                <div class="grid grid-cols-3 divide-x divide-slate-200 p-3 bg-white">
+                    <div class="text-center pr-2">
+                        <div class="text-[11px] font-bold text-slate-500">전월 지침</div>
+                        <div id="fieldPrevVal" class="text-lg sm:text-xl font-extrabold text-slate-700 tabular-nums mt-0.5">0</div>
+                        <div id="fieldPrevUsage" class="text-[10px] text-slate-400 tabular-nums">전월사용 -</div>
+                    </div>
+                    <div class="text-center px-2">
+                        <div class="text-[11px] font-extrabold text-emerald-700">당월 지침 (<span id="fieldUnitSymbol">kWh</span>)</div>
+                        <div id="fieldCurrVal" class="text-xl sm:text-2xl font-black text-slate-900 tabular-nums mt-0.5 min-h-[28px]">-</div>
+                        <div id="fieldStatusLabel" class="text-[10px] font-bold text-slate-400">미입력</div>
+                    </div>
+                    <div class="text-center pl-2">
+                        <div class="text-[11px] font-bold text-slate-500">예상 사용량</div>
+                        <div id="fieldUsageVal" class="text-lg sm:text-xl font-black text-slate-400 tabular-nums mt-0.5">-</div>
+                        <div id="fieldDiffPct" class="text-[10px] font-bold text-slate-400 tabular-nums">자동계산</div>
+                    </div>
+                </div>
+
+                <!-- 이상 징후 실시간 경고 배너 -->
+                <div id="fieldAnomalyBox" class="hidden mx-3 mb-3 p-2.5 rounded-xl text-xs font-bold flex items-start gap-2">
+                    <span class="text-sm leading-none">⚠️</span>
+                    <span id="fieldAnomalyText">경고 내용</span>
+                </div>
+            </div>
+
+            <!-- 한국어 음성 인식 바 (Web Speech API) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-2xs flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <button type="button" onclick="toggleVoiceRecognition()" id="btnVoiceMic"
+                        class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center shrink-0 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                    </button>
+                    <div class="min-w-0">
+                        <div id="voiceStatusTitle" class="text-xs font-extrabold text-slate-800 truncate">음성 입력 대기 중</div>
+                        <div id="voiceTranscriptHint" class="text-[11px] text-slate-500 truncate">"일 이 삼 사", "천이백삼십사", "저장", "다음"</div>
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-1.5 shrink-0 bg-slate-100 px-2.5 py-2 rounded-xl cursor-pointer">
+                    <input type="checkbox" id="continuousVoiceToggle" onchange="toggleContinuousVoice(this.checked)" class="w-4 h-4 accent-emerald-600 rounded">
+                    <span class="text-[11px] font-extrabold text-slate-700">연속음성</span>
+                </label>
+            </div>
+
+            <!-- 대형 숫자 키패드 + 빠른 기능 버튼 -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-xs space-y-2">
+                <!-- 상태 태그 & 메모 한 줄 -->
+                <div class="flex items-center gap-1.5">
+                    <select id="fieldStatusSelect" onchange="handleStatusSelectChange(this.value)"
+                        class="bg-slate-100 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold text-slate-800 shrink-0 focus:outline-none">
+                        <option value="normal">정상검침</option>
+                        <option value="absent">부재중</option>
+                        <option value="vacant">공실(0)</option>
+                        <option value="broken">고장/교체</option>
+                        <option value="memo">특이사항</option>
+                    </select>
+                    <input type="text" id="fieldMemoInput" oninput="handleMemoInput(this.value)"
+                        placeholder="특이사항 메모 (예: 부재중, 적치물, 계량기 교체 등)"
+                        class="flex-1 min-w-0 bg-slate-50 border border-slate-200 focus:border-slate-500 focus:bg-white rounded-xl px-3 py-2 text-xs outline-none">
+                </div>
+
+                <!-- 4x4 대형 모바일 키패드 -->
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" onclick="pressKeypad('7')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">7</button>
+                    <button type="button" onclick="pressKeypad('8')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">8</button>
+                    <button type="button" onclick="pressKeypad('9')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">9</button>
+                    <button type="button" onclick="pressBackspace()" class="py-3.5 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-900 font-extrabold text-sm flex items-center justify-center">
+                        ⌫ 지움
+                    </button>
+
+                    <button type="button" onclick="pressKeypad('4')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">4</button>
+                    <button type="button" onclick="pressKeypad('5')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">5</button>
+                    <button type="button" onclick="pressKeypad('6')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">6</button>
+                    <button type="button" onclick="clearCurrentInput()" class="py-3.5 rounded-xl bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-800 font-extrabold text-xs">
+                        전체삭제
+                    </button>
+
+                    <button type="button" onclick="pressKeypad('1')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">1</button>
+                    <button type="button" onclick="pressKeypad('2')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">2</button>
+                    <button type="button" onclick="pressKeypad('3')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">3</button>
+                    <button type="button" onclick="setSameAsPrev()" class="py-3.5 rounded-xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-extrabold text-xs leading-tight">
+                        전월동일<br>(사용 0)
+                    </button>
+
+                    <button type="button" onclick="pressKeypad('0')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">0</button>
+                    <button type="button" onclick="pressKeypad('.')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900">.</button>
+                    <button type="button" onclick="saveAndAdvance()"
+                        class="col-span-2 py-3.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black text-base shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition">
+                        <span>저장 후 다음</span>
+                        <span id="btnSaveNextTarget" class="text-xs font-bold bg-emerald-700/80 px-2 py-0.5 rounded-md tabular-nums">1002호 ➔</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 탭 2: 검침 대장 (296세대 동선 순서 목록) -->
+        <!-- ================================================================= -->
+        <section id="view-ledger" class="hidden space-y-3">
+            <!-- 대장 필터 및 검색 -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="setLedgerFilter('all')" id="ledger-filter-all" class="px-3 py-1.5 rounded-full text-xs font-extrabold transition">전체</button>
+                        <button onclick="setLedgerFilter('pending')" id="ledger-filter-pending" class="px-3 py-1.5 rounded-full text-xs font-extrabold transition">미검침</button>
+                        <button onclick="setLedgerFilter('anomaly')" id="ledger-filter-anomaly" class="px-3 py-1.5 rounded-full text-xs font-extrabold transition">이상·특이</button>
+                    </div>
+                    <input type="text" id="ledgerSearchInput" oninput="renderLedger()" placeholder="호수 검색 (예: 1005)"
+                        class="w-36 sm:w-44 bg-slate-100 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold focus:bg-white focus:border-slate-500 outline-none">
+                </div>
+                <p class="text-[11px] text-slate-500">
+                    * 목록은 실제 현장 검침 동선(A동 라인별 하향 → B동 S자 하향 → C동 S자 하향) 순서로 정렬됩니다. 행을 누르면 현장 입력으로 이동합니다.
+                </p>
+            </div>
+
+            <!-- 대장 테이블 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-850 bg-slate-900 text-white text-[11px] font-extrabold">
+                                <th class="py-2.5 px-2.5">순번</th>
+                                <th class="py-2.5 px-2.5">동·호수</th>
+                                <th class="py-2.5 px-2.5">구간/동선</th>
+                                <th class="py-2.5 px-2.5 text-right">전월</th>
+                                <th class="py-2.5 px-2.5 text-right">당월</th>
+                                <th class="py-2.5 px-2.5 text-right">사용량</th>
+                                <th class="py-2.5 px-2.5 text-center">상태</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ledgerTableBody" class="divide-y divide-slate-100 text-xs">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 탭 3: 관리사무소 원본 엑셀 양식 자동입력 및 백업 -->
+        <!-- ================================================================= -->
+        <section id="view-excel" class="hidden space-y-3.5">
+            <!-- 1. 관리사무소 원본 엑셀 양식 업로드 카드 -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">STEP 1 · 원본 양식 연동</span>
+                        <h2 class="text-base font-black text-slate-900 mt-1">관리사무소 엑셀 양식 업로드 & 전월지침 자동 파싱</h2>
+                        <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                            관리사무소에서 사용하는 <strong>전기검침표양식.xlsx</strong> 또는 <strong>수도검침표양식.xlsx</strong>를 업로드하면 병합 셀·서식을 그대로 보존하고, 시트(<code>전기A~C동</code> / <code>수도A~C동</code>)의 전월지침을 자동 추출합니다.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 전기 / 수도 양식 저장 상태 표시 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-slate-800">⚡ 전기검침표 원본 양식</div>
+                            <div id="tplStatus-electric" class="text-[11px] text-slate-500 truncate mt-0.5">미등록 (내보내기 시 표준양식 자동생성)</div>
+                        </div>
+                        <label class="shrink-0 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer transition">
+                            파일선택
+                            <input type="file" accept=".xlsx" onchange="handleTemplateUpload(event, 'electric')" class="hidden">
+                        </label>
+                    </div>
+
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-slate-800">💧 수도검침표 원본 양식</div>
+                            <div id="tplStatus-water" class="text-[11px] text-slate-500 truncate mt-0.5">미등록 (내보내기 시 표준양식 자동생성)</div>
+                        </div>
+                        <label class="shrink-0 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer transition">
+                            파일선택
+                            <input type="file" accept=".xlsx" onchange="handleTemplateUpload(event, 'water')" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 원본 양식 직접 입력 내보내기 (ExcelJS) -->
+            <div class="bg-white rounded-2xl border-2 border-emerald-500/40 p-4 shadow-xs space-y-3">
+                <div>
+                    <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-extrabold">STEP 2 · 엑셀 자동입력 다운로드</span>
+                    <h2 class="text-base font-black text-slate-900 mt-1">원본 양식 셀 위치 자동 매핑 내보내기 (.xlsx)</h2>
+                    <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                        선택한 검침 구분(<strong id="exportSummaryMeter">전기 검침</strong>) 및 검침 월(<strong id="exportSummaryMonth">12월</strong>)의 296세대 지침을 원본 시트(<code>A동·B동·C동</code>)의 정확한 호수 열과 월 행에 자동 기입하며, <code>승강기.통신장비</code> 및 <code>공동메다</code> 시트도 함께 보존합니다.
+                    </p>
+                </div>
+
+                <button type="button" onclick="exportToOfficeExcel()"
+                    class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black text-sm sm:text-base shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    <span id="btnExportExcelText">관리사무소 엑셀 양식 자동입력 다운로드 (.xlsx)</span>
+                </button>
+            </div>
+
+            <!-- 3. JSON 백업 / 복원 및 월 마감 초기화 -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                <h3 class="text-sm font-extrabold text-slate-900">데이터 백업 · 복원 및 새 달 시작</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <button type="button" onclick="exportJsonBackup()"
+                        class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
+                        JSON 전체 백업
+                    </button>
+                    <label class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs text-center cursor-pointer transition">
+                        JSON 백업 복원
+                        <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden">
+                    </label>
+                    <button type="button" onclick="openNewMonthModal()"
+                        class="col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-xs transition">
+                        새 달 시작 (초기화)
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 하단 고정 탭 네비게이션 -->
+    <!-- ===================================================================== -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg">
+        <div class="max-w-3xl mx-auto grid grid-cols-3">
+            <button onclick="switchMainTab('field')" id="nav-tab-field"
+                class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-extrabold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                <span class="text-[11px]">현장 검침</span>
             </button>
-            <label class="cont-toggle" title="저장 후 다음 세대로 넘어가면 마이크가 자동으로 다시 켜집니다">
-              <input type="checkbox" id="contMode" /> 연속 음성 모드
-            </label>
-          </div>
-          <div class="voice-transcript" id="voiceMsg">
-            예: "천이백삼십사", "일 이 삼 사", "공 사 오 육" / 명령어: "저장", "다음", "지워", "건너뛰기"
-          </div>
+            <button onclick="switchMainTab('ledger')" id="nav-tab-ledger"
+                class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                <span class="text-[11px]">검침 대장 (296)</span>
+            </button>
+            <button onclick="switchMainTab('excel')" id="nav-tab-excel"
+                class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span class="text-[11px]">엑셀·백업</span>
+            </button>
         </div>
+    </nav>
 
-        <div class="display-box">
-          <span class="lbl">당월지침 입력</span>
-          <input type="text" id="numInput" inputmode="numeric" placeholder="0" oninput="onNumberInput()" onkeydown="if(event.key==='Enter') saveAndNext();" />
+    <!-- ===================================================================== -->
+    <!-- 새 달 시작 확인 모달 -->
+    <!-- ===================================================================== -->
+    <div id="newMonthModal" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeNewMonthModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
+            <div class="pointer-events-auto w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5 border border-slate-200 space-y-3">
+                <h3 class="text-base font-black text-slate-900">새 달 검침 시작 옵션</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    현재 입력된 당월지침을 다음 달의 <strong>전월지침으로 이월</strong>하면서 초기화하거나, 당월 입력값만 비울 수 있습니다.
+                </p>
+                <div class="space-y-2 pt-1">
+                    <button onclick="executeNewMonth(true)"
+                        class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">
+                        당월지침 → 전월지침 이월 후 새 달 시작 (권장)
+                    </button>
+                    <button onclick="executeNewMonth(false)"
+                        class="w-full py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-xs">
+                        당월 입력값만 모두 초기화
+                    </button>
+                    <button onclick="closeNewMonthModal()"
+                        class="w-full py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">
+                        취소
+                    </button>
+                </div>
+            </div>
         </div>
-        <div class="status-banner" id="evalBanner">지침을 음성으로 읽거나 아래 키패드로 입력하세요.</div>
-
-        <input type="text" class="memo-input" id="memoInput" placeholder="현장 특이사항 메모 (예: 계량기 유리 습기, 공실 의심, 누수 의심)" />
-
-        <div class="keypad">
-          <button class="key-btn" onclick="pressKey('1')">1</button>
-          <button class="key-btn" onclick="pressKey('2')">2</button>
-          <button class="key-btn" onclick="pressKey('3')">3</button>
-          <button class="key-btn" onclick="pressKey('4')">4</button>
-          <button class="key-btn" onclick="pressKey('5')">5</button>
-          <button class="key-btn" onclick="pressKey('6')">6</button>
-          <button class="key-btn" onclick="pressKey('7')">7</button>
-          <button class="key-btn" onclick="pressKey('8')">8</button>
-          <button class="key-btn" onclick="pressKey('9')">9</button>
-          <button class="key-btn fn" onclick="clearInput()">C (지움)</button>
-          <button class="key-btn" onclick="pressKey('0')">0</button>
-          <button class="key-btn fn" onclick="backspaceInput()">← (수정)</button>
-        </div>
-
-        <div class="action-row">
-          <button class="btn-nav" onclick="prevUnit()">◀ 이전</button>
-          <button class="btn-save" onclick="saveAndNext()">✅ 저장 및 다음 세대 ▶</button>
-          <button class="btn-nav" onclick="skipUnit()">건너뛰기 ▶</button>
-        </div>
-      </div>
     </div>
 
-    <!-- TAB 2: 검침 대장 -->
-    <div id="view2" class="hidden">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <strong style="font-size:15px;">📋 검침 대장 목록 (행을 클릭하면 현장 입력 화면으로 이동)</strong>
-          <select id="tblFilter" onchange="renderTable()">
-            <option value="ALL">전체 보기</option>
-            <option value="UNREAD">미검침 세대만</option>
-            <option value="ALERT">이상 징후(오입력·급증·0)만</option>
-          </select>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>순번</th>
-                <th>동·호수</th>
-                <th>구분</th>
-                <th>전월지침</th>
-                <th>당월지침</th>
-                <th>사용량</th>
-                <th>상태</th>
-                <th>비고</th>
-              </tr>
-            </thead>
-            <tbody id="ledgerBody"></tbody>
-          </table>
-        </div>
-      </div>
+    <!-- 토스트 알림 -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+        <div id="toastMsg" class="bg-slate-900/95 text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
     </div>
 
-    <!-- TAB 3: 엑셀 연동 및 백업 관리 -->
-    <div id="view3" class="hidden">
-      <div class="card">
-        <h3 style="margin-top:0;">1️⃣ 관리실 실제 전월지침 엑셀(.xlsx / .csv) 불러오기</h3>
-        <p style="font-size:13px; color:#475569;">
-          관리비 프로그램에서 추출한 엑셀 파일에 <b>동호수</b>, <b>전월지침</b>(선택: <b>전월사용량</b>) 열이 있으면 현재 선택된 검침(전기/수도)의 296세대 기준값을 한 번에 반영합니다.
-        </p>
-        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="margin-bottom:10px;" />
-        <br />
-        <button class="btn-save" style="padding:10px 18px; font-size:14px;" onclick="uploadPrevExcel()">📤 실제 전월지침 적용하기</button>
-      </div>
+    <script>
+        // =========================================================================
+        // 1. 월계삼창아파트 296세대 단지 구조 및 현장 동선 생성 엔진
+        // =========================================================================
+        const STORAGE_KEY = 'wolgye_samchang_meter_v2';
+        const TPL_KEY_ELECTRIC = 'wolgye_tpl_electric_b64';
+        const TPL_KEY_WATER = 'wolgye_tpl_water_b64';
 
-      <div class="card">
-        <h3 style="margin-top:0;">2️⃣ 검침 대장 엑셀(.xlsx) 저장 및 당월 초기화</h3>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn-save" style="background:var(--navy); padding:11px 18px; font-size:14px;" onclick="downloadExcel()">📥 현재 검침 대장 엑셀(.xlsx) 다운로드</button>
-          <button class="btn-nav" style="background:#fee2e2; color:#991b1b; border-color:#fecaca; padding:11px 18px;" onclick="resetCurrentMeter()">🗑️ 당월 입력값 초기화 (새 달 시작)</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin-top:0;">3️⃣ 기기 간 데이터 이동 (JSON 백업 저장 / 복원)</h3>
-        <p style="font-size:13px; color:#475569;">
-          입력한 모든 검침 기록은 현재 기기 브라우저 내부에 실시간 자동 저장됩니다. PC와 스마트폰 사이에 전체 296세대 기록을 옮길 때는 백업 파일을 주고받으세요.
-        </p>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-          <button class="btn-nav" onclick="exportBackupJson()">💾 전체 백업(.json) 내보내기</button>
-          <label class="btn-nav" style="display:inline-block;">
-            📂 백업(.json) 불러오기
-            <input type="file" accept=".json" style="display:none;" onchange="importBackupJson(event)" />
-          </label>
-        </div>
-        <div class="info-box">
-          • <b>스마트폰 앱 설치 방법:</b> GitHub Pages(HTTPS) 주소로 크롬에서 접속 후 우측 상단 <b>[⋮] → [홈 화면에 추가 / 앱 설치]</b>를 누르면 바탕화면에 단독 앱 아이콘이 생성됩니다.<br>
-          • <b>음성 인식 안내:</b> PC 파일 직접 실행(file://)이나 HTTPS 웹 주소에서 크롬/엣지 마이크 권한을 허용하면 즉시 작동합니다.
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const STORAGE_KEY = 'wolgye_samchang_meter_v2';
-    let allUnits = [];
-    let filteredIndices = [];
-    let currentPos = 0;
-    let meter = 'elec';
-    let recognition = null;
-    let isListening = false;
-
-    // 1. 월계삼창아파트 296세대 실제 동선 데이터 생성 (4호 제외)
-    function generateWolgyeUnits() {
-      const units = [];
-
-      // A동: 계단식 10층, 4개 라인(1-2호, 3-5호, 6-7호, 8-9호), 10층 -> 1층 하향
-      const aCores = [[1, 2], [3, 5], [6, 7], [8, 9]];
-      aCores.forEach((core, coreIdx) => {
-        const coreLabel = `${core[0]}-${core[1]}호 라인`;
-        for (let fl = 10; fl >= 1; fl--) {
-          core.forEach((room, idxInFl) => {
-            const unitId = `A-${fl}${String(room).padStart(2, '0')}`;
-            let hint = '';
-            if (idxInFl === 0) {
-              hint = `같은 층 맞은편 ${fl}${String(core[1]).padStart(2, '0')}호 이동`;
-            } else if (fl > 1) {
-              hint = `계단으로 ${fl - 1}층(${fl - 1}${String(core[0]).padStart(2, '0')}호) 하향 이동 ↓`;
-            } else if (coreIdx + 1 < aCores.length) {
-              const nxt = aCores[coreIdx + 1];
-              hint = `다음 계단 라인(${nxt[0]}-${nxt[1]}호) 10층으로 이동`;
-            } else {
-              hint = 'A동 검침 완료 → B동 12층 이동';
-            }
-
-            units.push({
-              id: units.length + 1,
-              dong: 'A동',
-              line: coreLabel,
-              type: `계단식(${coreLabel})`,
-              floor: fl,
-              unit: unitId,
-              hint: hint,
-              elec_prev: 1200 + units.length * 7,
-              elec_prev_usage: 280,
-              elec_curr: null,
-              elec_memo: '',
-              water_prev: 450 + units.length * 3,
-              water_prev_usage: 18,
-              water_curr: null,
-              water_memo: ''
-            });
-          });
-        }
-      });
-
-      // B동: 복도식 12층, [1,2,3,5,6,7,8,9,10,11], 12층 -> 1층 S자 지그재그
-      const bRooms = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11];
-      for (let fl = 12; fl >= 1; fl--) {
-        const isForward = fl % 2 === 0;
-        const seq = isForward ? [...bRooms] : [...bRooms].reverse();
-        seq.forEach((room, idx) => {
-          const unitId = `B-${fl}${String(room).padStart(2, '0')}`;
-          let hint = '';
-          if (idx < seq.length - 1) {
-            const arrow = isForward ? '→' : '←';
-            hint = `복도 이동 ${arrow} ${fl}${String(seq[idx + 1]).padStart(2, '0')}호`;
-          } else if (fl > 1) {
-            const stairSide = isForward ? '11호측' : '1호측';
-            hint = `${stairSide} 비상계단으로 ${fl - 1}층(${fl - 1}${String(room).padStart(2, '0')}호) 하향 이동 ↓`;
-          } else {
-            hint = 'B동 검침 완료 → C동 12층 이동';
-          }
-
-          units.push({
-            id: units.length + 1,
-            dong: 'B동',
-            line: '복도식',
-            type: '복도식(12층)',
-            floor: fl,
-            unit: unitId,
-            hint: hint,
-            elec_prev: 1200 + units.length * 7,
-            elec_prev_usage: 260,
-            elec_curr: null,
-            elec_memo: '',
-            water_prev: 450 + units.length * 3,
-            water_prev_usage: 16,
-            water_curr: null,
-            water_memo: ''
-          });
-        });
-      }
-
-      // C동: 복도식 12층, [1,2,3,5,6,7,8,9], 12층 -> 1층 S자 지그재그
-      const cRooms = [1, 2, 3, 5, 6, 7, 8, 9];
-      for (let fl = 12; fl >= 1; fl--) {
-        const isForward = fl % 2 === 0;
-        const seq = isForward ? [...cRooms] : [...cRooms].reverse();
-        seq.forEach((room, idx) => {
-          const unitId = `C-${fl}${String(room).padStart(2, '0')}`;
-          let hint = '';
-          if (idx < seq.length - 1) {
-            const arrow = isForward ? '→' : '←';
-            hint = `복도 이동 ${arrow} ${fl}${String(seq[idx + 1]).padStart(2, '0')}호`;
-          } else if (fl > 1) {
-            const stairSide = isForward ? '9호측' : '1호측';
-            hint = `${stairSide} 비상계단으로 ${fl - 1}층(${fl - 1}${String(room).padStart(2, '0')}호) 하향 이동 ↓`;
-          } else {
-            hint = '전체 296세대 검침 완료';
-          }
-
-          units.push({
-            id: units.length + 1,
-            dong: 'C동',
-            line: '복도식',
-            type: '복도식(12층)',
-            floor: fl,
-            unit: unitId,
-            hint: hint,
-            elec_prev: 1200 + units.length * 7,
-            elec_prev_usage: 250,
-            elec_curr: null,
-            elec_memo: '',
-            water_prev: 450 + units.length * 3,
-            water_prev_usage: 15,
-            water_curr: null,
-            water_memo: ''
-          });
-        });
-      }
-
-      return units;
-    }
-
-    function loadUnits() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length === 296) {
-            return parsed;
-          }
-        }
-      } catch (e) {}
-      return generateWolgyeUnits();
-    }
-
-    function persistAll() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(allUnits));
-      } catch (e) {
-        alert('브라우저 저장 공간이 부족합니다. 백업 파일로 저장해 주세요.');
-      }
-    }
-
-    function initApp() {
-      allUnits = loadUnits();
-      applyFilter();
-    }
-
-    function switchTab(n) {
-      [1, 2, 3].forEach(i => {
-        document.getElementById('view' + i).classList.toggle('hidden', i !== n);
-        document.getElementById('tabBtn' + i).classList.toggle('active', i === n);
-      });
-      if (n === 2) renderTable();
-    }
-
-    function setMeter(m) {
-      meter = m;
-      document.getElementById('mElec').classList.toggle('active', m === 'elec');
-      document.getElementById('mWater').classList.toggle('active', m === 'water');
-      renderCurrentUnit();
-      renderTable();
-    }
-
-    function onDongChange() {
-      const d = document.getElementById('dongFilter').value;
-      const lineSel = document.getElementById('lineFilter');
-      if (d === 'A동') {
-        lineSel.classList.remove('hidden');
-      } else {
-        lineSel.classList.add('hidden');
-        lineSel.value = 'ALL';
-      }
-      applyFilter();
-    }
-
-    function applyFilter() {
-      const d = document.getElementById('dongFilter').value;
-      const l = document.getElementById('lineFilter').value;
-      filteredIndices = [];
-      allUnits.forEach((u, idx) => {
-        if (d !== 'ALL' && u.dong !== d) return;
-        if (d === 'A동' && l !== 'ALL' && u.line !== l) return;
-        filteredIndices.push(idx);
-      });
-      if (filteredIndices.length === 0) {
-        filteredIndices = allUnits.map((_, i) => i);
-      }
-      currentPos = 0;
-      renderCurrentUnit();
-      renderTable();
-    }
-
-    function evaluate(prev, prevUsage, curr) {
-      if (curr === null || curr === undefined || curr === '') {
-        return { usage: null, status: '미검침', level: 'none' };
-      }
-      const u = Number(curr) - Number(prev);
-      if (u < 0) return { usage: u, status: '⚠️ 오입력 의심 (전월지침 미만)', level: 'err' };
-      if (u === 0) return { usage: u, status: 'ℹ️ 사용량 0 (공실/계량기 확인)', level: 'warn' };
-      if (prevUsage > 0 && u >= prevUsage * 1.3) return { usage: u, status: '🚨 사용량 급증 (+30% 이상)', level: 'err' };
-      return { usage: u, status: '✅ 정상', level: 'ok' };
-    }
-
-    function updateProgress() {
-      const done = filteredIndices.filter(i => allUnits[i][meter + '_curr'] !== null).length;
-      const total = filteredIndices.length;
-      const pct = total ? ((done / total) * 100).toFixed(1) : '0.0';
-      document.getElementById('progText').innerText = `진행률: ${done} / ${total}세대 완료 (${pct}%)`;
-      document.getElementById('progFill').style.width = pct + '%';
-      document.getElementById('unitCounter').innerText = `${currentPos + 1} / ${total}번째`;
-    }
-
-    function renderCurrentUnit() {
-      updateProgress();
-      const idx = filteredIndices[currentPos];
-      const u = allUnits[idx];
-      const prev = u[meter + '_prev'];
-      const prevUsage = u[meter + '_prev_usage'];
-      const curr = u[meter + '_curr'];
-      const memo = u[meter + '_memo'] || '';
-
-      document.getElementById('uType').innerText = `${u.dong} · ${u.type}`;
-      document.getElementById('uName').innerText = u.unit;
-      document.getElementById('uHint').innerText = `🧭 다음 이동: ${u.hint}`;
-      document.getElementById('uPrev').innerText = prev.toLocaleString();
-      document.getElementById('uCurrSaved').innerText = curr !== null ? Number(curr).toLocaleString() : '-';
-
-      const ev = evaluate(prev, prevUsage, curr);
-      document.getElementById('uUsage').innerText = ev.usage !== null ? `${ev.usage.toLocaleString()} (${prevUsage})` : `- (${prevUsage})`;
-
-      const badge = document.getElementById('uStatusBadge');
-      badge.innerText = ev.status;
-      badge.className = 'badge b-' + ev.level;
-
-      document.getElementById('numInput').value = curr !== null ? String(curr) : '';
-      document.getElementById('memoInput').value = memo;
-      onNumberInput();
-    }
-
-    function onNumberInput() {
-      const raw = document.getElementById('numInput').value.replace(/[^0-9]/g, '');
-      document.getElementById('numInput').value = raw;
-      const banner = document.getElementById('evalBanner');
-      if (!raw) {
-        banner.className = 'status-banner';
-        banner.innerText = '지침을 음성으로 읽거나 아래 키패드로 입력하세요.';
-        return;
-      }
-      const idx = filteredIndices[currentPos];
-      const u = allUnits[idx];
-      const ev = evaluate(u[meter + '_prev'], u[meter + '_prev_usage'], Number(raw));
-      banner.className = 'status-banner ' + (ev.level === 'none' ? '' : ev.level);
-      banner.innerText = `입력 지침: ${Number(raw).toLocaleString()}  |  예상 사용량: ${ev.usage.toLocaleString()}  |  ${ev.status}`;
-    }
-
-    function pressKey(k) {
-      const el = document.getElementById('numInput');
-      el.value = (el.value || '') + k;
-      onNumberInput();
-    }
-    function clearInput() {
-      document.getElementById('numInput').value = '';
-      onNumberInput();
-    }
-    function backspaceInput() {
-      const el = document.getElementById('numInput');
-      el.value = el.value.slice(0, -1);
-      onNumberInput();
-    }
-
-    function saveAndNext() {
-      const raw = document.getElementById('numInput').value.trim();
-      if (!raw) {
-        alert('저장할 당월지침 숫자를 먼저 입력하거나 음성으로 읽어주세요.');
-        return;
-      }
-      const val = Number(raw);
-      const idx = filteredIndices[currentPos];
-      const u = allUnits[idx];
-      const ev = evaluate(u[meter + '_prev'], u[meter + '_prev_usage'], val);
-
-      let memo = document.getElementById('memoInput').value.trim();
-      if ((ev.level === 'err' || ev.level === 'warn') && !memo.includes(ev.status)) {
-        memo = (ev.status + ' ' + memo).trim();
-      }
-
-      u[meter + '_curr'] = val;
-      u[meter + '_memo'] = memo;
-      persistAll();
-
-      if (currentPos + 1 < filteredIndices.length) {
-        currentPos++;
-      }
-      renderCurrentUnit();
-
-      if (document.getElementById('contMode').checked && currentPos < filteredIndices.length) {
-        setTimeout(() => startVoiceRecognition(), 350);
-      }
-    }
-
-    function prevUnit() {
-      if (currentPos > 0) {
-        currentPos--;
-        renderCurrentUnit();
-      }
-    }
-
-    function skipUnit() {
-      if (currentPos + 1 < filteredIndices.length) {
-        currentPos++;
-        renderCurrentUnit();
-      }
-    }
-
-    // 한국어 음성 숫자 변환기
-    function parseKoreanSpeech(text) {
-      const cleaned = text.replace(/[\s,\.]+/g, '');
-      if (/^\d+$/.test(cleaned)) return cleaned;
-
-      const dMap = { '영':0,'공':0,'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'륙':6,'칠':7,'팔':8,'구':9,'0':0,'1':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9 };
-      const uMap = { '만':10000,'천':1000,'백':100,'십':10 };
-
-      if (/[만천백십]/.test(cleaned)) {
-        let total = 0, cur = 0;
-        for (const ch of cleaned) {
-          if (ch in dMap) cur = dMap[ch];
-          else if (ch in uMap) {
-            total += (cur > 0 ? cur : 1) * uMap[ch];
-            cur = 0;
-          }
-        }
-        total += cur;
-        return total > 0 ? String(total) : null;
-      }
-
-      let out = '';
-      for (const ch of cleaned) {
-        if (ch in dMap) out += String(dMap[ch]);
-      }
-      return out.length > 0 ? out : null;
-    }
-
-    function toggleVoice() {
-      if (isListening && recognition) {
-        recognition.stop();
-        return;
-      }
-      startVoiceRecognition();
-    }
-
-    function startVoiceRecognition() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const msgEl = document.getElementById('voiceMsg');
-      const btn = document.getElementById('micBtn');
-
-      if (!SR) {
-        msgEl.innerText = '⚠️ 이 브라우저는 음성 인식을 지원하지 않습니다. Chrome 또는 Edge를 사용해 주세요.';
-        return;
-      }
-
-      recognition = new SR();
-      recognition.lang = 'ko-KR';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      isListening = true;
-      btn.classList.add('listening');
-      btn.innerText = '🔴 듣는 중... 숫자를 말씀하세요';
-      msgEl.innerText = '마이크가 켜졌습니다. 계량기 숫자를 말씀하세요.';
-
-      recognition.onresult = function(e) {
-        const spoken = e.results[0][0].transcript.trim();
-        msgEl.innerText = `인식된 음성: 「${spoken}」`;
-
-        if (spoken.includes('저장') || spoken.includes('다음')) {
-          saveAndNext();
-          return;
-        }
-        if (spoken.includes('지워') || spoken.includes('취소') || spoken.includes('초기화')) {
-          clearInput();
-          return;
-        }
-        if (spoken.includes('건너')) {
-          skipUnit();
-          return;
-        }
-
-        const numStr = parseKoreanSpeech(spoken);
-        if (numStr) {
-          document.getElementById('numInput').value = numStr;
-          onNumberInput();
-          msgEl.innerText = `인식 완료: 「${spoken}」 → ${Number(numStr).toLocaleString()} (확인 후 저장 또는 "저장"이라고 말씀하세요)`;
-        } else {
-          msgEl.innerText = `⚠️ 숫자를 인식하지 못했습니다: 「${spoken}」`;
-        }
-      };
-
-      recognition.onerror = function(e) {
-        msgEl.innerText = `⚠️ 음성 오류(${e.error}): 마이크 권한을 허용했는지 확인해 주세요.`;
-      };
-
-      recognition.onend = function() {
-        isListening = false;
-        btn.classList.remove('listening');
-        btn.innerText = '🎤 음성으로 숫자 읽기';
-      };
-
-      recognition.start();
-    }
-
-    function renderTable() {
-      const tbody = document.getElementById('ledgerBody');
-      const tf = document.getElementById('tblFilter').value;
-      tbody.innerHTML = '';
-
-      filteredIndices.forEach((idx, posInFiltered) => {
-        const u = allUnits[idx];
-        const prev = u[meter + '_prev'];
-        const curr = u[meter + '_curr'];
-        const ev = evaluate(prev, u[meter + '_prev_usage'], curr);
-
-        if (tf === 'UNREAD' && curr !== null) return;
-        if (tf === 'ALERT' && (ev.level === 'none' || ev.level === 'ok')) return;
-
-        const tr = document.createElement('tr');
-        tr.onclick = () => {
-          currentPos = posInFiltered;
-          switchTab(1);
-          renderCurrentUnit();
-        };
-        tr.innerHTML = `
-          <td>${u.id}</td>
-          <td><b>${u.unit}</b></td>
-          <td>${u.type}</td>
-          <td>${prev.toLocaleString()}</td>
-          <td><b>${curr !== null ? Number(curr).toLocaleString() : '-'}</b></td>
-          <td>${ev.usage !== null ? ev.usage.toLocaleString() : '-'}</td>
-          <td><span class="badge b-${ev.level}">${ev.status}</span></td>
-          <td style="text-align:left;">${u[meter + '_memo'] || ''}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    // 엑셀(.xlsx / .csv)에서 실제 전월지침 불러오기
-    async function uploadPrevExcel() {
-      const fileInput = document.getElementById('excelFile');
-      if (!fileInput.files || fileInput.files.length === 0) {
-        alert('먼저 업로드할 엑셀(.xlsx) 또는 CSV 파일을 선택해 주세요.');
-        return;
-      }
-      const file = fileInput.files[0];
-
-      if (typeof XLSX === 'undefined') {
-        alert('엑셀 엔진을 불러오지 못했습니다. 인터넷이 연결된 상태에서 다시 시도해 주세요.');
-        return;
-      }
-
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-
-        const lookup = {};
-        rows.forEach(r => {
-          const uid = String(r['동호수'] || r['동·호수'] || '').trim().toUpperCase();
-          const pv = Number(String(r['전월지침'] ?? '').replace(/[^0-9.-]/g, ''));
-          const puRaw = String(r['전월사용량'] ?? '').replace(/[^0-9.-]/g, '');
-          const pu = puRaw !== '' && !isNaN(Number(puRaw)) ? Number(puRaw) : null;
-          if (uid && !isNaN(pv)) {
-            lookup[uid] = { pv, pu };
-          }
-        });
-
-        let updated = 0;
-        allUnits.forEach(u => {
-          const key = u.unit.toUpperCase();
-          if (lookup[key]) {
-            u[meter + '_prev'] = lookup[key].pv;
-            if (lookup[key].pu !== null) {
-              u[meter + '_prev_usage'] = lookup[key].pu;
-            }
-            updated++;
-          }
-        });
-
-        if (updated === 0) {
-          alert("일치하는 세대를 찾지 못했습니다. 엑셀 첫 행에 '동호수'와 '전월지침' 열 이름이 있는지 확인해 주세요.");
-          return;
-        }
-
-        persistAll();
-        applyFilter();
-        alert(`총 ${updated}세대의 전월지침을 실제 데이터로 업데이트했습니다!`);
-      } catch (err) {
-        alert('파일을 읽는 중 오류가 발생했습니다: ' + err.message);
-      }
-    }
-
-    // 검침 대장 엑셀(.xlsx) 내보내기 (오프라인 시 CSV 자동 폴백)
-    function downloadExcel() {
-      const titleKr = meter === 'elec' ? '전기' : '수도';
-      const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-
-      const sheetRows = allUnits.map(u => {
-        const prev = u[meter + '_prev'];
-        const curr = u[meter + '_curr'];
-        const ev = evaluate(prev, u[meter + '_prev_usage'], curr);
-        return {
-          '순번': u.id,
-          '동': u.dong,
-          '구분': u.type,
-          '동·호수': u.unit,
-          '전월지침': prev,
-          '당월지침': curr !== null ? curr : '',
-          '당월사용량': ev.usage !== null ? ev.usage : '',
-          '판정상태': ev.status.replace(/^[^\w가-힣]+\s*/, ''),
-          '비고': u[meter + '_memo'] || ''
-        };
-      });
-
-      if (typeof XLSX !== 'undefined') {
-        const ws = XLSX.utils.json_to_sheet(sheetRows);
-        ws['!cols'] = [
-          { wch: 7 }, { wch: 8 }, { wch: 16 }, { wch: 11 },
-          { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 24 }, { wch: 26 }
+        // 4호 제외 규칙 반영
+        const A_LINES = [
+            { id: '1-2', label: '1-2라인', units: [1, 2] },
+            { id: '3-5', label: '3-5라인', units: [3, 5] },
+            { id: '6-7', label: '6-7라인', units: [6, 7] },
+            { id: '8-9', label: '8-9라인', units: [8, 9] }
         ];
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, `${titleKr}_검침대장`);
-        XLSX.writeFile(wb, `월계삼창아파트_${titleKr}_검침대장_${today}.xlsx`);
-      } else {
-        // 오프라인 환경 폴백: UTF-8 BOM CSV 다운로드
-        const headers = Object.keys(sheetRows[0]);
-        const csvLines = [headers.join(',')].concat(
-          sheetRows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))
-        );
-        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `월계삼창아파트_${titleKr}_검침대장_${today}.csv`;
-        a.click();
-      }
-    }
+        const B_UNITS = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]; // 10세대/층 * 12층 = 120세대
+        const C_UNITS = [1, 2, 3, 5, 6, 7, 8, 9];         // 8세대/층 * 12층 = 96세대
 
-    function resetCurrentMeter() {
-      const label = meter === 'elec' ? '전기' : '수도';
-      if (!confirm(`현재 입력된 [${label}] 당월지침 데이터를 모두 초기화하시겠습니까?`)) return;
-      allUnits.forEach(u => {
-        u[meter + '_curr'] = null;
-        u[meter + '_memo'] = '';
-      });
-      persistAll();
-      renderCurrentUnit();
-      renderTable();
-      alert(`${label} 당월 검침 데이터가 초기화되었습니다.`);
-    }
+        const ELECTRIC_MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+        const WATER_MONTHS = [2, 4, 6, 8, 10, 12];
 
-    function exportBackupJson() {
-      const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      const blob = new Blob([JSON.stringify(allUnits, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `wolgye_meter_backup_${today}.json`;
-      a.click();
-    }
+        let state = {
+            meterType: 'electric',       // 'electric' | 'water'
+            selectedMonth: 12,
+            buildingFilter: 'ALL',       // 'ALL' | 'A' | 'B' | 'C'
+            lineFilter: 'ALL',           // 'ALL' | '1-2' | '3-5' | '6-7' | '8-9'
+            activeTab: 'field',          // 'field' | 'ledger' | 'excel'
+            ledgerFilter: 'all',         // 'all' | 'pending' | 'anomaly'
+            currentUnitId: 'A-1001',
+            continuousVoice: false,
+            units: [],                   // 296세대 마스터 배열 (현장 검침 동선 순서)
+            records: {
+                electric: {},            // { [month]: { [unitId]: { prev, prevUsage, curr, status, memo } } }
+                water: {}
+            },
+            templates: {
+                electricName: '',
+                waterName: ''
+            }
+        };
 
-    function importBackupJson(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const data = JSON.parse(e.target.result);
-          if (Array.isArray(data) && data.length === 296) {
-            allUnits = data;
-            persistAll();
-            applyFilter();
-            alert('백업 데이터(296세대)를 성공적으로 복원했습니다!');
-          } else {
-            alert('올바른 월계삼창아파트 백업 파일(296세대)이 아닙니다.');
-          }
-        } catch (err) {
-          alert('백업 파일을 읽는 중 오류가 발생했습니다.');
+        /**
+         * 월계삼창아파트 296세대 현장 검침 동선 순서 생성
+         * - A동: 4개 코어 라인별 10층 -> 1층 하향식 (80세대)
+         * - B동: 12층 -> 1층 S자 지그재그 하향식 (120세대)
+         * - C동: 12층 -> 1층 S자 지그재그 하향식 (96세대)
+         */
+        function buildComplexRoute() {
+            const list = [];
+
+            // 1. A동 (계단식 10층, 80세대)
+            A_LINES.forEach((lineObj, lineIdx) => {
+                for (let floor = 10; floor >= 1; floor--) {
+                    lineObj.units.forEach((uNum, uPos) => {
+                        const roomNo = floor * 100 + uNum;
+                        const id = `A-${roomNo}`;
+                        let nextHint = '';
+                        if (uPos === 0) {
+                            const oppRoom = floor * 100 + lineObj.units[1];
+                            nextHint = `같은 층 맞은편 ${oppRoom}호 이동`;
+                        } else if (floor > 1) {
+                            const downRoom = (floor - 1) * 100 + lineObj.units[0];
+                            nextHint = `계단으로 ${floor - 1}층(${downRoom}호) 하향 이동 ↓`;
+                        } else if (lineIdx < A_LINES.length - 1) {
+                            const nextLine = A_LINES[lineIdx + 1];
+                            const nextTopRoom = 1000 + nextLine.units[0];
+                            nextHint = `다음 계단 라인(${nextLine.label}) 10층(${nextTopRoom}호) 이동`;
+                        } else {
+                            nextHint = `A동 완료 ➔ B동 복도식 12층(B-1201호) 이동`;
+                        }
+
+                        list.push({
+                            id,
+                            building: 'A',
+                            buildingType: '계단식',
+                            line: lineObj.id,
+                            lineLabel: lineObj.label,
+                            floor,
+                            unitNum: uNum,
+                            roomNo,
+                            displayName: `A-${roomNo}호`,
+                            routeDesc: `A동 ${lineObj.label} · ${floor}층`,
+                            nextHint
+                        });
+                    });
+                }
+            });
+
+            // 2. B동 (복도식 12층, 120세대, S자 지그재그 하향)
+            for (let floor = 12; floor >= 1; floor--) {
+                const isEvenFloor = (floor % 2 === 0); // 12,10,8,6,4,2층 정방향(1->11)
+                const floorUnits = isEvenFloor ? [...B_UNITS] : [...B_UNITS].reverse();
+                floorUnits.forEach((uNum, idx) => {
+                    const roomNo = floor * 100 + uNum;
+                    const id = `B-${roomNo}`;
+                    let nextHint = '';
+                    if (idx < floorUnits.length - 1) {
+                        const nextRoom = floor * 100 + floorUnits[idx + 1];
+                        nextHint = `${isEvenFloor ? '복도 정방향 →' : '복도 역방향 ←'} ${nextRoom}호 이동`;
+                    } else if (floor > 1) {
+                        const stairSide = isEvenFloor ? '11호측' : '1호측';
+                        const downFirstUnit = isEvenFloor ? 11 : 1;
+                        const downRoom = (floor - 1) * 100 + downFirstUnit;
+                        nextHint = `${stairSide} 비상계단으로 ${floor - 1}층(${downRoom}호) 하향 이동 ↓`;
+                    } else {
+                        nextHint = `B동 완료 ➔ C동 복도식 12층(C-1201호) 이동`;
+                    }
+
+                    list.push({
+                        id,
+                        building: 'B',
+                        buildingType: '복도식',
+                        line: isEvenFloor ? 'FORWARD' : 'REVERSE',
+                        lineLabel: isEvenFloor ? '정방향(1→11)' : '역방향(11→1)',
+                        floor,
+                        unitNum: uNum,
+                        roomNo,
+                        displayName: `B-${roomNo}호`,
+                        routeDesc: `B동 복도식 · ${floor}층(${isEvenFloor ? '→' : '←'})`,
+                        nextHint
+                    });
+                });
+            }
+
+            // 3. C동 (복도식 12층, 96세대, S자 지그재그 하향)
+            for (let floor = 12; floor >= 1; floor--) {
+                const isEvenFloor = (floor % 2 === 0); // 12,10,8,6,4,2층 정방향(1->9)
+                const floorUnits = isEvenFloor ? [...C_UNITS] : [...C_UNITS].reverse();
+                floorUnits.forEach((uNum, idx) => {
+                    const roomNo = floor * 100 + uNum;
+                    const id = `C-${roomNo}`;
+                    let nextHint = '';
+                    if (idx < floorUnits.length - 1) {
+                        const nextRoom = floor * 100 + floorUnits[idx + 1];
+                        nextHint = `${isEvenFloor ? '복도 정방향 →' : '복도 역방향 ←'} ${nextRoom}호 이동`;
+                    } else if (floor > 1) {
+                        const stairSide = isEvenFloor ? '9호측' : '1호측';
+                        const downFirstUnit = isEvenFloor ? 9 : 1;
+                        const downRoom = (floor - 1) * 100 + downFirstUnit;
+                        nextHint = `${stairSide} 비상계단으로 ${floor - 1}층(${downRoom}호) 하향 이동 ↓`;
+                    } else {
+                        nextHint = `🎉 전체 296세대 검침 동선 최종 완료!`;
+                    }
+
+                    list.push({
+                        id,
+                        building: 'C',
+                        buildingType: '복도식',
+                        line: isEvenFloor ? 'FORWARD' : 'REVERSE',
+                        lineLabel: isEvenFloor ? '정방향(1→9)' : '역방향(9→1)',
+                        floor,
+                        unitNum: uNum,
+                        roomNo,
+                        displayName: `C-${roomNo}호`,
+                        routeDesc: `C동 복도식 · ${floor}층(${isEvenFloor ? '→' : '←'})`,
+                        nextHint
+                    });
+                });
+            }
+
+            return list;
         }
-      };
-      reader.readAsText(file, 'utf-8');
-    }
 
-    initApp();
-  </script>
+        // 초기 샘플 전월지침 세팅 (실제 관리사무소 양식 업로드 시 덮어쓰기됨)
+        function seedInitialRecords(units) {
+            ['electric', 'water'].forEach(mType => {
+                const months = mType === 'electric' ? ELECTRIC_MONTHS : WATER_MONTHS;
+                months.forEach(m => {
+                    if (!state.records[mType][m]) state.records[mType][m] = {};
+                    units.forEach((u, idx) => {
+                        if (!state.records[mType][m][u.id]) {
+                            const seed = (u.roomNo * 13 + idx * 7);
+                            const prev = mType === 'electric'
+                                ? 12400 + (seed % 7800)
+                                : 840 + (seed % 620);
+                            const prevUsage = mType === 'electric'
+                                ? 210 + (seed % 160)
+                                : 14 + (seed % 18);
+                            state.records[mType][m][u.id] = {
+                                prev,
+                                prevUsage,
+                                curr: null,
+                                status: 'normal',
+                                memo: ''
+                            };
+                        }
+                    });
+                });
+            });
+        }
+
+        function initApp() {
+            state.units = buildComplexRoute();
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed, units: state.units };
+                } catch (e) {
+                    console.warn('저장된 상태 파싱 실패, 초기값 사용');
+                }
+            }
+            seedInitialRecords(state.units);
+            saveState();
+            renderAll();
+        }
+
+        function saveState() {
+            const toSave = { ...state };
+            delete toSave.units; // 마스터 동선 배열은 코드에서 항상 재생성
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+        }
+
+        // =========================================================================
+        // 2. 필터링된 현재 작업 동선 및 레코드 접근 헬퍼
+        // =========================================================================
+        function getFilteredUnits() {
+            return state.units.filter(u => {
+                if (state.buildingFilter !== 'ALL' && u.building !== state.buildingFilter) return false;
+                if (state.buildingFilter === 'A' && state.lineFilter !== 'ALL' && u.line !== state.lineFilter) return false;
+                return true;
+            });
+        }
+
+        function getRecord(unitId, mType = state.meterType, month = state.selectedMonth) {
+            if (!state.records[mType][month]) state.records[mType][month] = {};
+            if (!state.records[mType][month][unitId]) {
+                state.records[mType][month][unitId] = { prev: 0, prevUsage: 0, curr: null, status: 'normal', memo: '' };
+            }
+            return state.records[mType][month][unitId];
+        }
+
+        function evaluateRecord(rec) {
+            const hasReading = rec.curr !== null && rec.curr !== '' && !isNaN(Number(rec.curr));
+            const isCompleted = hasReading || (rec.status && rec.status !== 'normal');
+            let usage = null;
+            let anomaly = null; // { type: 'error'|'warn', msg: string }
+
+            if (hasReading) {
+                const currNum = Number(rec.curr);
+                usage = Number((currNum - rec.prev).toFixed(2));
+                if (usage < 0) {
+                    anomaly = { type: 'error', msg: `오입력 경고: 당월지침(${currNum})이 전월지침(${rec.prev})보다 작습니다.` };
+                } else if (usage === 0) {
+                    anomaly = { type: 'warn', msg: '사용량 0 알림: 공실 또는 계량기 정지 여부를 확인하세요.' };
+                } else if (rec.prevUsage > 0 && usage >= rec.prevUsage * 1.3) {
+                    const pct = Math.round(((usage - rec.prevUsage) / rec.prevUsage) * 100);
+                    anomaly = { type: 'warn', msg: `급증 경고 (+${pct}%): 전월 사용량(${rec.prevUsage}) 대비 30% 이상 증가했습니다.` };
+                }
+            }
+            return { hasReading, isCompleted, usage, anomaly };
+        }
+
+        // =========================================================================
+        // 3. 상단 컨트롤 및 전체 화면 렌더링
+        // =========================================================================
+        function renderAll() {
+            renderTopControls();
+            renderFieldView();
+            if (state.activeTab === 'ledger') renderLedger();
+            if (state.activeTab === 'excel') renderExcelView();
+        }
+
+        function renderTopControls() {
+            // 1. 전기/수도 버튼 스타일
+            const btnElec = document.getElementById('btn-meter-electric');
+            const btnWater = document.getElementById('btn-meter-water');
+            if (state.meterType === 'electric') {
+                btnElec.className = 'px-2.5 py-1.5 rounded-lg text-xs font-black bg-amber-500 text-white shadow-2xs transition';
+                btnWater.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                btnWater.className = 'px-2.5 py-1.5 rounded-lg text-xs font-black bg-sky-600 text-white shadow-2xs transition';
+                btnElec.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            }
+
+            // 2. 검침 월 옵션 (전기: 매월 25일, 수도: 격월 5~6일)
+            const validMonths = state.meterType === 'electric' ? ELECTRIC_MONTHS : WATER_MONTHS;
+            if (!validMonths.includes(state.selectedMonth)) {
+                state.selectedMonth = validMonths[validMonths.length - 1];
+            }
+            const monthSelect = document.getElementById('monthSelect');
+            monthSelect.innerHTML = validMonths.map(m => {
+                const dayNote = state.meterType === 'electric' ? '25일' : '5~6일';
+                return `<option value="${m}" ${m === state.selectedMonth ? 'selected' : ''}>${m}월 (${dayNote})</option>`;
+            }).join('');
+
+            // 3. 동 필터 및 A동 라인 필터 표시
+            document.getElementById('buildingFilter').value = state.buildingFilter;
+            const lineSelect = document.getElementById('lineFilter');
+            if (state.buildingFilter === 'A') {
+                lineSelect.classList.remove('hidden');
+                lineSelect.value = state.lineFilter;
+            } else {
+                lineSelect.classList.add('hidden');
+            }
+
+            // 4. 현재 필터 동선 내 유효 세대 보정 및 Quick Jump 채우기
+            const filtered = getFilteredUnits();
+            if (!filtered.some(u => u.id === state.currentUnitId) && filtered.length > 0) {
+                state.currentUnitId = filtered[0].id;
+            }
+            const currUnit = filtered.find(u => u.id === state.currentUnitId) || filtered[0];
+
+            const qjSelect = document.getElementById('quickJumpSelect');
+            qjSelect.innerHTML = filtered.map(u => {
+                const ev = evaluateRecord(getRecord(u.id));
+                const mark = ev.isCompleted ? '✓ ' : '';
+                return `<option value="${u.id}" ${u.id === currUnit.id ? 'selected' : ''}>${mark}${u.displayName} (${u.floor}층)</option>`;
+            }).join('');
+
+            // 5. 진행률 게이지 계산
+            let doneCount = 0;
+            filtered.forEach(u => {
+                if (evaluateRecord(getRecord(u.id)).isCompleted) doneCount++;
+            });
+            const pct = filtered.length > 0 ? Math.round((doneCount / filtered.length) * 100) : 0;
+            document.getElementById('progressPct').textContent = `${pct}%`;
+            document.getElementById('progressCounts').textContent = `${doneCount} / ${filtered.length}세대`;
+            document.getElementById('progressBarFill').style.width = `${pct}%`;
+            document.getElementById('routeSummaryBadge').textContent = currUnit ? currUnit.routeDesc : '';
+
+            // 6. 동선 미니 시각화 (현재 층의 호수 배열 및 진행 방향 화살표)
+            renderFloorMiniMap(currUnit);
+        }
+
+        function renderFloorMiniMap(currUnit) {
+            const container = document.getElementById('floorMiniMap');
+            if (!currUnit) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let sameFloorUnits = [];
+            let dirArrow = '↓';
+
+            if (currUnit.building === 'A') {
+                const lineObj = A_LINES.find(l => l.id === currUnit.line);
+                sameFloorUnits = lineObj.units.map(uNum => state.units.find(x => x.id === `A-${currUnit.floor * 100 + uNum}`));
+                dirArrow = '↔';
+            } else {
+                const isEven = (currUnit.floor % 2 === 0);
+                const rawUnits = currUnit.building === 'B' ? B_UNITS : C_UNITS;
+                const orderedNums = isEven ? [...rawUnits] : [...rawUnits].reverse();
+                sameFloorUnits = orderedNums.map(uNum => state.units.find(x => x.id === `${currUnit.building}-${currUnit.floor * 100 + uNum}`));
+                dirArrow = isEven ? '→' : '←';
+            }
+
+            const dirBadge = `<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-black">${currUnit.floor}F ${dirArrow}</span>`;
+            const pills = sameFloorUnits.map(u => {
+                const isCurr = u.id === currUnit.id;
+                const ev = evaluateRecord(getRecord(u.id));
+                let cls = 'bg-white border-slate-300 text-slate-600';
+                if (isCurr) cls = 'bg-emerald-600 border-emerald-600 text-white font-black ring-2 ring-emerald-500/30';
+                else if (ev.anomaly) cls = 'bg-amber-100 border-amber-400 text-amber-900 font-bold';
+                else if (ev.isCompleted) cls = 'bg-emerald-50 border-emerald-300 text-emerald-800 font-bold';
+
+                return `<button onclick="jumpToUnit('${u.id}')" class="shrink-0 px-2 py-0.5 rounded border text-[10px] tabular-nums transition ${cls}">${u.roomNo}</button>`;
+            }).join('');
+
+            container.innerHTML = dirBadge + pills;
+        }
+
+        // =========================================================================
+        // 4. 탭 1: 현장 검침 뷰 렌더링 & 키패드 조작
+        // =========================================================================
+        function renderFieldView() {
+            const filtered = getFilteredUnits();
+            const idx = filtered.findIndex(u => u.id === state.currentUnitId);
+            const unit = filtered[idx] || filtered[0];
+            if (!unit) return;
+
+            const rec = getRecord(unit.id);
+            const ev = evaluateRecord(rec);
+            const unitSymbol = state.meterType === 'electric' ? 'kWh' : 'm³';
+
+            document.getElementById('fieldBuildingBadge').textContent = `${unit.building}동 ${unit.buildingType}`;
+            document.getElementById('fieldSubInfoBadge').textContent = `${unit.lineLabel} · ${unit.floor}층`;
+            document.getElementById('fieldRoomTitle').textContent = unit.displayName;
+            document.getElementById('nextMoveText').textContent = unit.nextHint;
+            document.getElementById('fieldUnitSymbol').textContent = unitSymbol;
+
+            document.getElementById('fieldPrevVal').textContent = rec.prev.toLocaleString();
+            document.getElementById('fieldPrevUsage').textContent = `전월사용 ${rec.prevUsage}`;
+
+            const currEl = document.getElementById('fieldCurrVal');
+            const statusLbl = document.getElementById('fieldStatusLabel');
+            if (ev.hasReading) {
+                currEl.textContent = String(rec.curr);
+                statusLbl.textContent = '입력됨';
+                statusLbl.className = 'text-[10px] font-extrabold text-emerald-600';
+            } else {
+                currEl.textContent = '-';
+                statusLbl.textContent = rec.status !== 'normal' ? getStatusText(rec.status) : '미입력';
+                statusLbl.className = 'text-[10px] font-bold text-slate-400';
+            }
+
+            const usageEl = document.getElementById('fieldUsageVal');
+            const diffEl = document.getElementById('fieldDiffPct');
+            if (ev.usage !== null) {
+                usageEl.textContent = ev.usage.toLocaleString();
+                usageEl.className = `text-lg sm:text-xl font-black tabular-nums mt-0.5 ${ev.usage < 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+                if (rec.prevUsage > 0) {
+                    const ratio = Math.round(((ev.usage - rec.prevUsage) / rec.prevUsage) * 100);
+                    diffEl.textContent = `전월대비 ${ratio >= 0 ? '+' : ''}${ratio}%`;
+                    diffEl.className = `text-[10px] font-bold tabular-nums ${ratio >= 30 ? 'text-amber-600' : 'text-slate-500'}`;
+                } else {
+                    diffEl.textContent = '정상';
+                }
+            } else {
+                usageEl.textContent = '-';
+                usageEl.className = 'text-lg sm:text-xl font-black text-slate-400 tabular-nums mt-0.5';
+                diffEl.textContent = '자동계산';
+                diffEl.className = 'text-[10px] font-bold text-slate-400 tabular-nums';
+            }
+
+            // 이상 징후 배너
+            const anomBox = document.getElementById('fieldAnomalyBox');
+            if (ev.anomaly) {
+                anomBox.classList.remove('hidden', 'bg-rose-100', 'text-rose-800', 'bg-amber-100', 'text-amber-900');
+                if (ev.anomaly.type === 'error') {
+                    anomBox.classList.add('bg-rose-100', 'text-rose-800');
+                } else {
+                    anomBox.classList.add('bg-amber-100', 'text-amber-900');
+                }
+                document.getElementById('fieldAnomalyText').textContent = ev.anomaly.msg;
+            } else {
+                anomBox.classList.add('hidden');
+            }
+
+            // 상태 및 메모 동기화
+            document.getElementById('fieldStatusSelect').value = rec.status || 'normal';
+            document.getElementById('fieldMemoInput').value = rec.memo || '';
+
+            // 이전/다음 버튼 상태 및 저장 후 다음 세대 힌트
+            document.getElementById('btnPrevUnit').disabled = (idx <= 0);
+            document.getElementById('btnNextUnit').disabled = (idx >= filtered.length - 1);
+
+            const nextUnit = filtered[idx + 1];
+            document.getElementById('btnSaveNextTarget').textContent = nextUnit
+                ? `${nextUnit.displayName} ➔`
+                : '최종완료 ✓';
+        }
+
+        function pressKeypad(digit) {
+            const rec = getRecord(state.currentUnitId);
+            let str = (rec.curr !== null && rec.curr !== '') ? String(rec.curr) : '';
+            if (digit === '.' && str.includes('.')) return;
+            if (str === '0' && digit !== '.') str = digit;
+            else str += digit;
+            if (str.length > 9) return;
+            rec.curr = str;
+            saveState();
+            renderAll();
+        }
+
+        function pressBackspace() {
+            const rec = getRecord(state.currentUnitId);
+            let str = (rec.curr !== null && rec.curr !== '') ? String(rec.curr) : '';
+            str = str.slice(0, -1);
+            rec.curr = str === '' ? null : str;
+            saveState();
+            renderAll();
+        }
+
+        function clearCurrentInput() {
+            const rec = getRecord(state.currentUnitId);
+            rec.curr = null;
+            saveState();
+            renderAll();
+        }
+
+        function setSameAsPrev() {
+            const rec = getRecord(state.currentUnitId);
+            rec.curr = String(rec.prev);
+            rec.status = 'vacant';
+            saveState();
+            renderAll();
+            showToast('전월지침과 동일(사용량 0)로 입력되었습니다.');
+        }
+
+        function handleStatusSelectChange(val) {
+            const rec = getRecord(state.currentUnitId);
+            rec.status = val;
+            saveState();
+            renderAll();
+        }
+
+        function handleMemoInput(val) {
+            const rec = getRecord(state.currentUnitId);
+            rec.memo = val;
+            saveState();
+        }
+
+        function saveAndAdvance() {
+            const rec = getRecord(state.currentUnitId);
+            if (rec.curr !== null && rec.curr !== '') {
+                rec.curr = Number(rec.curr);
+            }
+            saveState();
+
+            const filtered = getFilteredUnits();
+            const idx = filtered.findIndex(u => u.id === state.currentUnitId);
+            if (idx !== -1 && idx + 1 < filtered.length) {
+                const currUnit = filtered[idx];
+                const nextUnit = filtered[idx + 1];
+                state.currentUnitId = nextUnit.id;
+                saveState();
+                renderAll();
+
+                if (currUnit.building !== nextUnit.building) {
+                    showToast(`🏢 ${nextUnit.building}동(${nextUnit.displayName})으로 이동합니다.`);
+                } else if (currUnit.floor !== nextUnit.floor) {
+                    showToast(`⬇ ${nextUnit.floor}층(${nextUnit.displayName})으로 하향 이동`);
+                }
+            } else {
+                renderAll();
+                showToast('🎉 선택한 구간의 마지막 세대까지 저장 완료되었습니다!');
+            }
+        }
+
+        function moveSequence(delta) {
+            const filtered = getFilteredUnits();
+            const idx = filtered.findIndex(u => u.id === state.currentUnitId);
+            const target = filtered[idx + delta];
+            if (target) {
+                state.currentUnitId = target.id;
+                saveState();
+                renderAll();
+            }
+        }
+
+        function jumpToUnit(unitId) {
+            state.currentUnitId = unitId;
+            saveState();
+            renderAll();
+        }
+
+        function jumpToNextPending() {
+            const filtered = getFilteredUnits();
+            const pending = filtered.find(u => !evaluateRecord(getRecord(u.id)).isCompleted);
+            if (pending) {
+                state.currentUnitId = pending.id;
+                saveState();
+                renderAll();
+                showToast(`미검침 세대 ${pending.displayName}로 이동했습니다.`);
+            } else {
+                showToast('현재 구간의 모든 세대가 검침 완료되었습니다!');
+            }
+        }
+
+        // =========================================================================
+        // 5. 한국어 음성 인식 (Web Speech API)
+        // =========================================================================
+        let recognition = null;
+        let isListening = false;
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return null;
+
+            const rec = new SpeechRecognition();
+            rec.lang = 'ko-KR';
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+
+            rec.onstart = () => {
+                isListening = true;
+                updateMicUI(true);
+            };
+
+            rec.onend = () => {
+                isListening = false;
+                updateMicUI(false);
+                if (state.continuousVoice && state.activeTab === 'field') {
+                    setTimeout(() => {
+                        try { rec.start(); } catch (e) {}
+                    }, 300);
+                }
+            };
+
+            rec.onerror = (event) => {
+                isListening = false;
+                updateMicUI(false);
+                if (event.error !== 'no-speech') {
+                    document.getElementById('voiceStatusTitle').textContent = `음성 오류: ${event.error}`;
+                }
+            };
+
+            rec.onresult = (event) => {
+                const transcript = event.results[0][0].transcript.trim();
+                document.getElementById('voiceTranscriptHint').textContent = `인식됨: "${transcript}"`;
+                processKoreanVoiceCommand(transcript);
+            };
+
+            return rec;
+        }
+
+        function toggleVoiceRecognition() {
+            if (!recognition) {
+                recognition = initSpeechRecognition();
+                if (!recognition) {
+                    showToast('이 브라우저는 한국어 음성 인식을 지원하지 않습니다.');
+                    return;
+                }
+            }
+            if (isListening) {
+                state.continuousVoice = false;
+                document.getElementById('continuousVoiceToggle').checked = false;
+                recognition.stop();
+            } else {
+                try { recognition.start(); } catch (e) {}
+            }
+        }
+
+        function toggleContinuousVoice(checked) {
+            state.continuousVoice = checked;
+            if (checked && !isListening) {
+                toggleVoiceRecognition();
+            } else if (!checked && isListening && recognition) {
+                recognition.stop();
+            }
+        }
+
+        function updateMicUI(active) {
+            const btn = document.getElementById('btnVoiceMic');
+            const title = document.getElementById('voiceStatusTitle');
+            if (active) {
+                btn.className = 'w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 mic-recording transition';
+                title.textContent = '🎙️ 듣는 중... 숫자 또는 명령어를 말하세요';
+                title.className = 'text-xs font-extrabold text-rose-600 truncate';
+            } else {
+                btn.className = 'w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center shrink-0 transition';
+                title.textContent = '음성 입력 대기 중';
+                title.className = 'text-xs font-extrabold text-slate-800 truncate';
+            }
+        }
+
+        /**
+         * 한국어 숫자 읽기("일 이 삼 사", "천이백삼십사") 및 음성 명령("저장", "다음", "지워", "건너뛰기") 파싱
+         */
+        function processKoreanVoiceCommand(rawText) {
+            const text = rawText.replace(/\s+/g, '');
+
+            if (text.includes('지워') || text.includes('삭제') || text.includes('취소')) {
+                clearCurrentInput();
+                showToast('음성 명령: 입력값 삭제');
+                return;
+            }
+            if (text.includes('건너뛰기') || text.includes('스킵') || text.includes('패스')) {
+                moveSequence(1);
+                showToast('음성 명령: 다음 세대로 건너뛰기');
+                return;
+            }
+            if (text.includes('저장') || text.includes('다음')) {
+                saveAndAdvance();
+                return;
+            }
+
+            // 아라비아 숫자가 직접 포함된 경우 (예: "1234" 또는 "1234.5")
+            const directDigits = rawText.replace(/[^0-9.]/g, '');
+            if (directDigits.length > 0 && !isNaN(Number(directDigits))) {
+                const rec = getRecord(state.currentUnitId);
+                rec.curr = directDigits;
+                saveState();
+                renderAll();
+                showToast(`음성 입력: ${directDigits}`);
+                return;
+            }
+
+            // 순수 한글 숫자 파싱 ("천이백삼십사" 또는 "일이삼사")
+            const parsedNum = parseKoreanNumberString(text);
+            if (parsedNum !== null) {
+                const rec = getRecord(state.currentUnitId);
+                rec.curr = String(parsedNum);
+                saveState();
+                renderAll();
+                showToast(`음성 입력: ${parsedNum}`);
+            }
+        }
+
+        function parseKoreanNumberString(str) {
+            const digitMap = { '영': 0, '공': 0, '일': 1, '이': 2, '삼': 3, '사': 4, '오': 5, '육': 6, '륙': 6, '칠': 7, '팔': 8, '구': 9 };
+            const unitMap = { '십': 10, '백': 100, '천': 1000, '만': 10000 };
+
+            // 단위어(십,백,천,만)가 없으면 자릿수 나열("일이삼사" -> 1234)
+            const hasUnit = Object.keys(unitMap).some(u => str.includes(u));
+            if (!hasUnit) {
+                let digits = '';
+                for (const ch of str) {
+                    if (digitMap[ch] !== undefined) digits += digitMap[ch];
+                }
+                return digits.length > 0 ? Number(digits) : null;
+            }
+
+            // 단위어 조합 계산 ("천이백삼십사" -> 1234)
+            let total = 0;
+            let section = 0;
+            let currentNum = 0;
+
+            for (const ch of str) {
+                if (digitMap[ch] !== undefined) {
+                    currentNum = digitMap[ch];
+                } else if (unitMap[ch] !== undefined) {
+                    const unitVal = unitMap[ch];
+                    if (unitVal === 10000) {
+                        section = (section + (currentNum || 1)) * 10000;
+                        total += section;
+                        section = 0;
+                    } else {
+                        section += (currentNum || 1) * unitVal;
+                    }
+                    currentNum = 0;
+                }
+            }
+            total += section + currentNum;
+            return total > 0 ? total : null;
+        }
+
+        // =========================================================================
+        // 6. 탭 2: 검침 대장 (296세대) 렌더링
+        // =========================================================================
+        function setLedgerFilter(f) {
+            state.ledgerFilter = f;
+            renderLedger();
+        }
+
+        function renderLedger() {
+            ['all', 'pending', 'anomaly'].forEach(f => {
+                const btn = document.getElementById(`ledger-filter-${f}`);
+                btn.className = (state.ledgerFilter === f)
+                    ? 'px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-900 text-white transition'
+                    : 'px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+            });
+
+            const query = document.getElementById('ledgerSearchInput').value.trim();
+            const filtered = getFilteredUnits();
+            const tbody = document.getElementById('ledgerTableBody');
+
+            const rows = [];
+            filtered.forEach((u, seqIdx) => {
+                const rec = getRecord(u.id);
+                const ev = evaluateRecord(rec);
+
+                if (state.ledgerFilter === 'pending' && ev.isCompleted) return;
+                if (state.ledgerFilter === 'anomaly' && !ev.anomaly && rec.status === 'normal' && !rec.memo) return;
+                if (query && !u.displayName.includes(query) && !String(u.roomNo).includes(query)) return;
+
+                let statusBadge = `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-bold">미검침</span>`;
+                if (ev.anomaly) {
+                    statusBadge = `<span class="px-1.5 py-0.5 rounded ${ev.anomaly.type === 'error' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'} font-extrabold">주의</span>`;
+                } else if (rec.status !== 'normal') {
+                    statusBadge = `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">${getStatusText(rec.status)}</span>`;
+                } else if (ev.isCompleted) {
+                    statusBadge = `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">완료</span>`;
+                }
+
+                rows.push(`
+                    <tr onclick="openUnitFromLedger('${u.id}')" class="hover:bg-slate-50 active:bg-slate-100 cursor-pointer transition">
+                        <td class="py-2.5 px-2.5 text-slate-400 font-bold tabular-nums">${seqIdx + 1}</td>
+                        <td class="py-2.5 px-2.5 font-black text-slate-900 tabular-nums">${u.displayName}</td>
+                        <td class="py-2.5 px-2.5 text-slate-500 text-[11px]">${u.lineLabel}</td>
+                        <td class="py-2.5 px-2.5 text-right text-slate-600 tabular-nums">${rec.prev.toLocaleString()}</td>
+                        <td class="py-2.5 px-2.5 text-right font-extrabold text-slate-900 tabular-nums">${ev.hasReading ? Number(rec.curr).toLocaleString() : '-'}</td>
+                        <td class="py-2.5 px-2.5 text-right font-extrabold tabular-nums ${ev.usage !== null && ev.usage < 0 ? 'text-rose-600' : 'text-emerald-700'}">
+                            ${ev.usage !== null ? ev.usage.toLocaleString() : '-'}
+                        </td>
+                        <td class="py-2.5 px-2.5 text-center">${statusBadge}</td>
+                    </tr>
+                `);
+            });
+
+            tbody.innerHTML = rows.length > 0
+                ? rows.join('')
+                : `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-bold">조건에 해당하는 세대가 없습니다.</td></tr>`;
+        }
+
+        function openUnitFromLedger(unitId) {
+            state.currentUnitId = unitId;
+            saveState();
+            switchMainTab('field');
+        }
+
+        function getStatusText(st) {
+            const map = { normal: '정상', absent: '부재중', vacant: '공실(0)', broken: '고장/교체', memo: '특이사항' };
+            return map[st] || '정상';
+        }
+
+        // =========================================================================
+        // 7. 탭 3: 관리사무소 원본 엑셀 양식 파싱 및 ExcelJS 자동입력 내보내기
+        // =========================================================================
+        function renderExcelView() {
+            document.getElementById('tplStatus-electric').textContent = state.templates.electricName
+                ? `✓ 저장됨: ${state.templates.electricName}`
+                : '미등록 (내보내기 시 표준양식 자동생성)';
+            document.getElementById('tplStatus-water').textContent = state.templates.waterName
+                ? `✓ 저장됨: ${state.templates.waterName}`
+                : '미등록 (내보내기 시 표준양식 자동생성)';
+
+            const meterLabel = state.meterType === 'electric' ? '⚡ 전기 검침' : '💧 수도 검침';
+            document.getElementById('exportSummaryMeter').textContent = meterLabel;
+            document.getElementById('exportSummaryMonth').textContent = `${state.selectedMonth}월`;
+            document.getElementById('btnExportExcelText').textContent =
+                `${state.meterType === 'electric' ? '전기' : '수도'}검침표(${state.selectedMonth}월) 엑셀 자동입력 다운로드 (.xlsx)`;
+        }
+
+        /**
+         * 원본 엑셀 양식 업로드 -> ArrayBuffer를 Base64로 localStorage 저장 + 전월지침 자동 추출
+         */
+        async function handleTemplateUpload(event, mType) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            try {
+                const buffer = await file.arrayBuffer();
+                const base64 = arrayBufferToBase64(buffer);
+                localStorage.setItem(mType === 'electric' ? TPL_KEY_ELECTRIC : TPL_KEY_WATER, base64);
+
+                if (mType === 'electric') state.templates.electricName = file.name;
+                else state.templates.waterName = file.name;
+
+                // 업로드된 원본 시트에서 전월지침 자동 파싱
+                const parsedCount = await parsePreviousReadingsFromWorkbook(buffer, mType);
+                saveState();
+                renderAll();
+                showToast(`양식 저장 완료! (${parsedCount}세대 전월지침 자동 반영됨)`);
+            } catch (err) {
+                console.error(err);
+                showToast('엑셀 파일 분석 중 오류가 발생했습니다.');
+            }
+            event.target.value = '';
+        }
+
+        /**
+         * 시트(전기A동~C동 / 수도A동~C동)에서 동/호 행(101호~1211호)과 전월(또는 직전월) 행을 찾아 전월지침 갱신
+         */
+        async function parsePreviousReadingsFromWorkbook(buffer, mType) {
+            const workbook = new ExcelJS.Workbook();
+            await workbook.xlsx.load(buffer);
+            const prefix = mType === 'electric' ? '전기' : '수도';
+            const validMonths = mType === 'electric' ? ELECTRIC_MONTHS : WATER_MONTHS;
+            let updatedCount = 0;
+
+            ['A', 'B', 'C'].forEach(bCode => {
+                const sheet = workbook.getWorksheet(`${prefix}${bCode}동`) || workbook.getWorksheet(`${bCode}동`);
+                if (!sheet) return;
+
+                // 1) '호'가 포함된 헤더 행에서 호수별 열 인덱스 매핑
+                let roomColMap = {}; // { roomNo: colNumber }
+                let headerRowNum = -1;
+
+                sheet.eachRow((row, rowNumber) => {
+                    if (headerRowNum !== -1) return;
+                    let matchCnt = 0;
+                    const tempMap = {};
+                    row.eachCell((cell, colNumber) => {
+                        const txt = getCellPlainText(cell).replace(/\s+/g, '');
+                        const m = txt.match(/^(\d{3,4})호?$/);
+                        if (m) {
+                            const rNo = parseInt(m[1], 10);
+                            if (rNo >= 101 && rNo <= 1211) {
+                                tempMap[rNo] = colNumber;
+                                matchCnt++;
+                            }
+                        }
+                    });
+                    if (matchCnt >= 10) {
+                        headerRowNum = rowNumber;
+                        roomColMap = tempMap;
+                    }
+                });
+
+                if (headerRowNum === -1) return;
+
+                // 2) '전월' 행 또는 직전 월 행 탐색
+                let prevRowNum = -1;
+                const prevMonthCandidate = getPreviousMonth(state.selectedMonth, validMonths);
+
+                sheet.eachRow((row, rowNumber) => {
+                    if (rowNumber <= headerRowNum) return;
+                    const labelA = getCellPlainText(row.getCell(1)).replace(/\s+/g, '');
+                    const labelB = getCellPlainText(row.getCell(2)).replace(/\s+/g, '');
+                    const combined = labelA + labelB;
+
+                    if (combined.includes('전월')) {
+                        prevRowNum = rowNumber;
+                    } else if (prevRowNum === -1 && (labelA === `${prevMonthCandidate}월` || labelB === `${prevMonthCandidate}월`)) {
+                        prevRowNum = rowNumber;
+                    }
+                });
+
+                if (prevRowNum === -1) return;
+
+                // 3) 각 세대 레코드의 prev 지침 업데이트
+                const prevRow = sheet.getRow(prevRowNum);
+                Object.entries(roomColMap).forEach(([rNoStr, colNum]) => {
+                    const unitId = `${bCode}-${rNoStr}`;
+                    const cellVal = getCellNumericValue(prevRow.getCell(colNum));
+                    if (cellVal !== null && !isNaN(cellVal)) {
+                        validMonths.forEach(m => {
+                            const rec = getRecord(unitId, mType, m);
+                            rec.prev = cellVal;
+                        });
+                        updatedCount++;
+                    }
+                });
+            });
+
+            return updatedCount;
+        }
+
+        /**
+         * ExcelJS를 사용해 업로드된 원본 양식(병합 셀·서식·보조시트 유지)에 당월지침 자동 기입 후 다운로드
+         */
+        async function exportToOfficeExcel() {
+            const mType = state.meterType;
+            const month = state.selectedMonth;
+            const prefix = mType === 'electric' ? '전기' : '수도';
+            const tplBase64 = localStorage.getItem(mType === 'electric' ? TPL_KEY_ELECTRIC : TPL_KEY_WATER);
+
+            const workbook = new ExcelJS.Workbook();
+
+            try {
+                if (tplBase64) {
+                    // 업로드된 관리사무소 원본 양식 로드 (기존 서식/병합/시트 100% 보존)
+                    const buffer = base64ToArrayBuffer(tplBase64);
+                    await workbook.xlsx.load(buffer);
+                } else {
+                    // 원본 양식 미업로드 시 관리사무소 표준 양식 자동 생성 (승강기.통신장비, 공동메다 포함)
+                    buildFallbackOfficeWorkbook(workbook, mType);
+                }
+
+                let filledCells = 0;
+
+                ['A', 'B', 'C'].forEach(bCode => {
+                    const sheet = workbook.getWorksheet(`${prefix}${bCode}동`) || workbook.getWorksheet(`${bCode}동`);
+                    if (!sheet) return;
+
+                    // 호수 열 매핑 탐색
+                    let roomColMap = {};
+                    let headerRowNum = -1;
+                    sheet.eachRow((row, rowNumber) => {
+                        if (headerRowNum !== -1) return;
+                        let matchCnt = 0;
+                        const tempMap = {};
+                        row.eachCell((cell, colNumber) => {
+                            const txt = getCellPlainText(cell).replace(/\s+/g, '');
+                            const m = txt.match(/^(\d{3,4})호?$/);
+                            if (m) {
+                                const rNo = parseInt(m[1], 10);
+                                if (rNo >= 101 && rNo <= 1211) {
+                                    tempMap[rNo] = colNumber;
+                                    matchCnt++;
+                                }
+                            }
+                        });
+                        if (matchCnt >= 10) {
+                            headerRowNum = rowNumber;
+                            roomColMap = tempMap;
+                        }
+                    });
+
+                    if (headerRowNum === -1) return;
+
+                    // 선택한 검침 월 행 탐색 (예: "12월" 또는 "12")
+                    let targetRowNum = -1;
+                    sheet.eachRow((row, rowNumber) => {
+                        if (rowNumber <= headerRowNum || targetRowNum !== -1) return;
+                        const c1 = getCellPlainText(row.getCell(1)).replace(/\s+/g, '');
+                        const c2 = getCellPlainText(row.getCell(2)).replace(/\s+/g, '');
+                        if (c1 === `${month}월` || c2 === `${month}월` || c1 === `${month}` || c2 === `${month}`) {
+                            targetRowNum = rowNumber;
+                        }
+                    });
+
+                    if (targetRowNum === -1) return;
+
+                    const targetRow = sheet.getRow(targetRowNum);
+                    Object.entries(roomColMap).forEach(([rNoStr, colNum]) => {
+                        const unitId = `${bCode}-${rNoStr}`;
+                        const rec = getRecord(unitId, mType, month);
+                        if (rec && rec.curr !== null && rec.curr !== '' && !isNaN(Number(rec.curr))) {
+                            const cell = targetRow.getCell(colNum);
+                            cell.value = Number(rec.curr);
+                            filledCells++;
+                        }
+                    });
+                });
+
+                const outBuffer = await workbook.xlsx.writeBuffer();
+                const blob = new Blob([outBuffer], {
+                    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `월계삼창_${prefix}검침표_${month}월_자동입력완료.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showToast(`엑셀 다운로드 완료! (총 ${filledCells}세대 당월지침 자동 입력)`);
+            } catch (err) {
+                console.error(err);
+                showToast('엑셀 파일 생성 중 오류가 발생했습니다.');
+            }
+        }
+
+        /**
+         * 원본 엑셀 미업로드 시 생성되는 월계삼창 관리사무소 표준 양식 빌더
+         */
+        function buildFallbackOfficeWorkbook(workbook, mType) {
+            const prefix = mType === 'electric' ? '전기' : '수도';
+            const months = mType === 'electric' ? ELECTRIC_MONTHS : WATER_MONTHS;
+
+            const buildingSpecs = [
+                { code: 'A', maxFloor: 10, unitNums: [1, 2, 3, 5, 6, 7, 8, 9] },
+                { code: 'B', maxFloor: 12, unitNums: B_UNITS },
+                { code: 'C', maxFloor: 12, unitNums: C_UNITS }
+            ];
+
+            buildingSpecs.forEach(spec => {
+                const sheet = workbook.addWorksheet(`${prefix}${spec.code}동`);
+                const roomList = [];
+                for (let f = 1; f <= spec.maxFloor; f++) {
+                    spec.unitNums.forEach(u => roomList.push(f * 100 + u));
+                }
+
+                // 제목 행
+                sheet.mergeCells(1, 1, 1, roomList.length + 1);
+                const titleCell = sheet.getCell(1, 1);
+                titleCell.value = `월계삼창아파트 ${spec.code}동 ${prefix} 검침 대장`;
+                titleCell.font = { bold: true, size: 14 };
+                titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+                // 동/호 헤더 행 (Row 2)
+                const headerRow = sheet.getRow(2);
+                headerRow.getCell(1).value = '구분 / 호수';
+                roomList.forEach((rNo, i) => {
+                    const c = headerRow.getCell(i + 2);
+                    c.value = `${rNo}호`;
+                    c.font = { bold: true };
+                    c.alignment = { horizontal: 'center' };
+                });
+
+                // 전월 기초 행 (Row 3)
+                const prevRow = sheet.getRow(3);
+                prevRow.getCell(1).value = '전월';
+                roomList.forEach((rNo, i) => {
+                    const rec = getRecord(`${spec.code}-${rNo}`, mType, state.selectedMonth);
+                    prevRow.getCell(i + 2).value = rec.prev;
+                });
+
+                // 검침 월 행들 (Row 4~)
+                months.forEach((m, mIdx) => {
+                    const r = sheet.getRow(4 + mIdx);
+                    r.getCell(1).value = `${m}월`;
+                    roomList.forEach((rNo, i) => {
+                        const rec = getRecord(`${spec.code}-${rNo}`, mType, m);
+                        if (rec.curr !== null && rec.curr !== '') {
+                            r.getCell(i + 2).value = Number(rec.curr);
+                        }
+                    });
+                });
+            });
+
+            // 관리사무소 보조 시트 보존
+            const elevatorSheet = workbook.addWorksheet('승강기.통신장비');
+            elevatorSheet.getCell('A1').value = '월계삼창아파트 승강기 및 통신장비 검침 내역';
+            const commonSheet = workbook.addWorksheet('공동메다');
+            commonSheet.getCell('A1').value = '월계삼창아파트 공동메다(관리실·경비실·가로등) 검침 내역';
+        }
+
+        // =========================================================================
+        // 8. JSON 백업 / 복원 및 새 달 시작 초기화
+        // =========================================================================
+        function exportJsonBackup() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                records: state.records,
+                templates: state.templates
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `월계삼창_검침백업_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('JSON 전체 백업 파일이 저장되었습니다.');
+        }
+
+        async function importJsonBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                if (parsed && parsed.records) {
+                    state.records = parsed.records;
+                    seedInitialRecords(state.units);
+                    saveState();
+                    renderAll();
+                    showToast('JSON 백업 데이터가 성공적으로 복원되었습니다.');
+                }
+            } catch (e) {
+                showToast('유효하지 않은 백업 파일입니다.');
+            }
+            event.target.value = '';
+        }
+
+        function openNewMonthModal() {
+            document.getElementById('newMonthModal').classList.remove('hidden');
+        }
+        function closeNewMonthModal() {
+            document.getElementById('newMonthModal').classList.add('hidden');
+        }
+
+        function executeNewMonth(carryOverPrev) {
+            const mType = state.meterType;
+            const month = state.selectedMonth;
+            const validMonths = mType === 'electric' ? ELECTRIC_MONTHS : WATER_MONTHS;
+            const nextMonth = getNextMonth(month, validMonths);
+
+            state.units.forEach(u => {
+                const currRec = getRecord(u.id, mType, month);
+                const nextRec = getRecord(u.id, mType, nextMonth);
+
+                if (carryOverPrev && currRec.curr !== null && currRec.curr !== '' && !isNaN(Number(currRec.curr))) {
+                    const newPrev = Number(currRec.curr);
+                    const lastUsage = Number((newPrev - currRec.prev).toFixed(2));
+                    nextRec.prev = newPrev;
+                    if (lastUsage >= 0) nextRec.prevUsage = lastUsage;
+                }
+                nextRec.curr = null;
+                nextRec.status = 'normal';
+                nextRec.memo = '';
+            });
+
+            if (carryOverPrev) {
+                state.selectedMonth = nextMonth;
+            }
+            saveState();
+            closeNewMonthModal();
+            renderAll();
+            showToast(carryOverPrev
+                ? `${nextMonth}월로 전월지침이 이월되어 새 달 검침이 시작되었습니다.`
+                : `${month}월 입력 데이터가 초기화되었습니다.`);
+        }
+
+        // =========================================================================
+        // 9. 탭/필터 전환 및 바이너리·엑셀 셀 유틸리티
+        // =========================================================================
+        function switchMainTab(tabName) {
+            state.activeTab = tabName;
+            ['field', 'ledger', 'excel'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+                const navBtn = document.getElementById(`nav-tab-${t}`);
+                navBtn.className = (t === tabName)
+                    ? 'py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-extrabold'
+                    : 'py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold';
+            });
+            renderAll();
+        }
+
+        function switchMeterType(mType) {
+            state.meterType = mType;
+            saveState();
+            renderAll();
+        }
+
+        function handleMonthChange(mStr) {
+            state.selectedMonth = parseInt(mStr, 10);
+            saveState();
+            renderAll();
+        }
+
+        function handleBuildingFilterChange(bVal) {
+            state.buildingFilter = bVal;
+            if (bVal !== 'A') state.lineFilter = 'ALL';
+            const filtered = getFilteredUnits();
+            if (filtered.length > 0) state.currentUnitId = filtered[0].id;
+            saveState();
+            renderAll();
+        }
+
+        function handleLineFilterChange(lVal) {
+            state.lineFilter = lVal;
+            const filtered = getFilteredUnits();
+            if (filtered.length > 0) state.currentUnitId = filtered[0].id;
+            saveState();
+            renderAll();
+        }
+
+        function handleQuickJump(unitId) {
+            state.currentUnitId = unitId;
+            saveState();
+            renderAll();
+        }
+
+        function getPreviousMonth(currM, list) {
+            const idx = list.indexOf(currM);
+            return idx > 0 ? list[idx - 1] : list[list.length - 1];
+        }
+
+        function getNextMonth(currM, list) {
+            const idx = list.indexOf(currM);
+            return (idx >= 0 && idx + 1 < list.length) ? list[idx + 1] : list[0];
+        }
+
+        function getCellPlainText(cell) {
+            if (!cell || cell.value === null || cell.value === undefined) return '';
+            if (typeof cell.value === 'object') {
+                if (cell.value.richText) return cell.value.richText.map(r => r.text).join('');
+                if (cell.value.result !== undefined) return String(cell.value.result);
+                if (cell.value.text !== undefined) return String(cell.value.text);
+            }
+            return String(cell.value);
+        }
+
+        function getCellNumericValue(cell) {
+            if (!cell || cell.value === null || cell.value === undefined) return null;
+            if (typeof cell.value === 'number') return cell.value;
+            if (typeof cell.value === 'object' && typeof cell.value.result === 'number') return cell.value.result;
+            const num = Number(getCellPlainText(cell).replace(/,/g, '').trim());
+            return isNaN(num) ? null : num;
+        }
+
+        function arrayBufferToBase64(buffer) {
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return window.btoa(binary);
+        }
+
+        function base64ToArrayBuffer(base64) {
+            const binary = window.atob(base64);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            el.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => el.classList.add('opacity-0'), 2500);
+        }
+
+        // =========================================================================
+        // 10. 안드로이드 현장 검침 편의 기능 (화면 꺼짐 방지 Wake Lock & PWA 오프라인)
+        // =========================================================================
+        let wakeLockSentinel = null;
+        async function requestScreenWakeLock() {
+            try {
+                if ('wakeLock' in navigator && !wakeLockSentinel) {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    wakeLockSentinel.addEventListener('release', () => {
+                        wakeLockSentinel = null;
+                    });
+                }
+            } catch (e) {
+                // 배터리 절약 모드 등에서는 조용히 무시
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                requestScreenWakeLock();
+            }
+        });
+        document.addEventListener('touchstart', requestScreenWakeLock, { once: true, passive: true });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp();
+            requestScreenWakeLock();
+        });
+    </script>
 </body>
 </html>
