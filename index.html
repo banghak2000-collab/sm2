@@ -137,34 +137,34 @@
     <main class="max-w-3xl mx-auto px-3 pt-3">
 
         <!-- ================================================================= -->
-        <!-- 탭 1: 현장 검침 (음성 및 대형 키패드) -->
+        <!-- 탭 1: 현장 검침 (안드로이드 현장 검침 최적화 레이아웃) -->
         <!-- ================================================================= -->
-        <section id="view-field" class="space-y-3">
+        <section id="view-field" class="space-y-2.5">
             <!-- 현재 세대 정보 및 다음 이동 방향 안내 카드 -->
-            <div class="bg-white rounded-2xl border-2 border-slate-200 shadow-xs overflow-hidden">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                 <!-- 상단 동/호수 + 이전/다음 탐색 -->
-                <div class="bg-slate-900 text-white px-3.5 py-3 flex items-center justify-between gap-2">
+                <div class="bg-slate-900 text-white px-3 py-2.5 flex items-center justify-between gap-2">
                     <button onclick="moveSequence(-1)" id="btnPrevUnit"
-                        class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 disabled:opacity-30 transition">
+                        class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 disabled:opacity-30 transition">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
                     </button>
 
                     <div class="text-center min-w-0 flex-1">
                         <div class="flex items-center justify-center gap-1.5 mb-0.5">
-                            <span id="fieldBuildingBadge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-extrabold">A동 계단식</span>
-                            <span id="fieldSubInfoBadge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-xs font-bold">1-2라인 · 10층</span>
+                            <span id="fieldBuildingBadge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-extrabold">A동 계단식</span>
+                            <span id="fieldSubInfoBadge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px] font-bold">1-2라인 · 10층</span>
                         </div>
-                        <div id="fieldRoomTitle" class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums">A-1001호</div>
+                        <div id="fieldRoomTitle" class="text-2xl sm:text-3xl font-black tracking-tight tabular-nums">A-1001호</div>
                     </div>
 
                     <button onclick="moveSequence(1)" id="btnNextUnit"
-                        class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 disabled:opacity-30 transition">
+                        class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 disabled:opacity-30 transition">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
                     </button>
                 </div>
 
                 <!-- 다음 이동 동선 실시간 가이드 배너 -->
-                <div id="nextMoveBanner" class="bg-indigo-50 border-b border-indigo-100 px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+                <div id="nextMoveBanner" class="bg-indigo-50 border-b border-indigo-100 px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
                     <div class="flex items-center gap-1.5 font-extrabold text-indigo-900 truncate">
                         <span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px]">다음 이동</span>
                         <span id="nextMoveText" class="truncate">같은 층 맞은편 1002호 이동</span>
@@ -174,29 +174,49 @@
                     </button>
                 </div>
 
-                <!-- 전월지침 / 당월지침 / 예상 사용량 3단 비교 패널 -->
-                <div class="grid grid-cols-3 divide-x divide-slate-200 p-3 bg-white">
-                    <div class="text-center pr-2">
-                        <div class="text-[11px] font-bold text-slate-500">전월 지침</div>
-                        <div id="fieldPrevVal" class="text-lg sm:text-xl font-extrabold text-slate-700 tabular-nums mt-0.5">0</div>
-                        <div id="fieldPrevUsage" class="text-[10px] text-slate-400 tabular-nums">전월사용 -</div>
-                    </div>
-                    <div class="text-center px-2">
-                        <div class="text-[11px] font-extrabold text-emerald-700">당월 지침 (<span id="fieldUnitSymbol">kWh</span>)</div>
-                        <div id="fieldCurrVal" class="text-xl sm:text-2xl font-black text-slate-900 tabular-nums mt-0.5 min-h-[28px]">-</div>
-                        <div id="fieldStatusLabel" class="text-[10px] font-bold text-slate-400">미입력</div>
-                    </div>
-                    <div class="text-center pl-2">
-                        <div class="text-[11px] font-bold text-slate-500">예상 사용량</div>
-                        <div id="fieldUsageVal" class="text-lg sm:text-xl font-black text-slate-400 tabular-nums mt-0.5">-</div>
-                        <div id="fieldDiffPct" class="text-[10px] font-bold text-slate-400 tabular-nums">자동계산</div>
-                    </div>
-                </div>
+                <!-- 전월지침 / 당월지침 / 예상 사용량 세로 3단 집중 패널 -->
+                <div class="bg-slate-100/70 px-3 pt-2.5 pb-2">
+                    <div class="border-t-2 border-b-2 border-slate-700 divide-y-2 divide-slate-700">
+                        <!-- 1단: 전월 지침 -->
+                        <div class="py-2 text-center">
+                            <div class="text-xs font-bold text-slate-600">전월 지침</div>
+                            <div id="fieldPrevVal" class="text-3xl sm:text-4xl font-black text-slate-800 tabular-nums leading-tight mt-0.5">0</div>
+                            <div id="fieldPrevUsage" class="text-[11px] text-slate-400 tabular-nums">전월사용 -</div>
+                        </div>
 
-                <!-- 이상 징후 실시간 경고 배너 -->
-                <div id="fieldAnomalyBox" class="hidden mx-3 mb-3 p-2.5 rounded-xl text-xs font-bold flex items-start gap-2">
-                    <span class="text-sm leading-none">⚠️</span>
-                    <span id="fieldAnomalyText">경고 내용</span>
+                        <!-- 2단: 당월 지침 -->
+                        <div class="py-2.5 text-center">
+                            <div class="text-base sm:text-lg font-black text-emerald-600">당월 지침 (<span id="fieldUnitSymbol">kWh</span>)</div>
+                            <div id="fieldCurrVal" class="text-3xl sm:text-4xl font-black text-slate-900 tabular-nums leading-tight mt-0.5 min-h-[38px]">-</div>
+                            <div id="fieldStatusLabel" class="text-xs font-bold text-slate-400 mt-0.5">미입력</div>
+                        </div>
+
+                        <!-- 3단: 예상 사용량 -->
+                        <div class="py-2 text-center">
+                            <div class="text-sm sm:text-base font-extrabold text-slate-600">예상 사용량</div>
+                            <div id="fieldUsageVal" class="text-2xl sm:text-3xl font-black text-slate-400 tabular-nums leading-tight mt-0.5">-</div>
+                            <div id="fieldDiffPct" class="text-xs font-bold text-slate-400 tabular-nums mt-0.5">자동계산</div>
+                        </div>
+                    </div>
+
+                    <!-- 이상 징후 실시간 경고 배너 -->
+                    <div id="fieldAnomalyBox" class="hidden mt-2 p-2.5 rounded-xl text-xs font-bold flex items-start gap-2">
+                        <span class="text-sm leading-none">⚠️</span>
+                        <span id="fieldAnomalyText">경고 내용</span>
+                    </div>
+
+                    <!-- 핵심 실행 버튼 행: 전체삭제 + 저장 후 다음 -->
+                    <div class="flex items-stretch gap-2.5 mt-2.5">
+                        <button type="button" onclick="clearCurrentInput()"
+                            class="px-4 py-3.5 rounded-xl bg-rose-50/80 hover:bg-rose-100 active:bg-rose-200 border-2 border-rose-200 text-slate-900 font-black text-base shrink-0 shadow-2xs transition">
+                            전체삭제
+                        </button>
+                        <button type="button" onclick="saveAndAdvance()"
+                            class="flex-1 py-3.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black text-base sm:text-lg shadow-md shadow-emerald-600/25 flex items-center justify-center gap-2 transition">
+                            <span>저장 후 다음</span>
+                            <span id="btnSaveNextTarget" class="text-xs font-extrabold bg-emerald-700/80 px-2.5 py-1 rounded-lg tabular-nums">A-1002호 ➔</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -219,53 +239,45 @@
                 </label>
             </div>
 
-            <!-- 대형 숫자 키패드 + 빠른 기능 버튼 -->
+            <!-- 3x4 대형 모바일 숫자 키패드 -->
             <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-xs space-y-2">
-                <!-- 상태 태그 & 메모 한 줄 -->
-                <div class="flex items-center gap-1.5">
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="pressKeypad('7')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">7</button>
+                    <button type="button" onclick="pressKeypad('8')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">8</button>
+                    <button type="button" onclick="pressKeypad('9')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">9</button>
+
+                    <button type="button" onclick="pressKeypad('4')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">4</button>
+                    <button type="button" onclick="pressKeypad('5')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">5</button>
+                    <button type="button" onclick="pressKeypad('6')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">6</button>
+
+                    <button type="button" onclick="pressKeypad('1')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">1</button>
+                    <button type="button" onclick="pressKeypad('2')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">2</button>
+                    <button type="button" onclick="pressKeypad('3')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">3</button>
+
+                    <button type="button" onclick="pressKeypad('0')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">0</button>
+                    <button type="button" onclick="pressKeypad('.')" class="py-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900">.</button>
+                    <button type="button" onclick="pressBackspace()" class="py-4 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-900 font-extrabold text-base flex items-center justify-center">
+                        ⌫ 지움
+                    </button>
+                </div>
+
+                <!-- 보조 기능 바: 상태 태그 · 전월동일 · 특이사항 메모 -->
+                <div class="flex items-center gap-1.5 pt-1">
                     <select id="fieldStatusSelect" onchange="handleStatusSelectChange(this.value)"
-                        class="bg-slate-100 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold text-slate-800 shrink-0 focus:outline-none">
+                        class="bg-slate-100 border border-slate-300 rounded-xl px-2 py-2 text-xs font-extrabold text-slate-800 shrink-0 focus:outline-none">
                         <option value="normal">정상검침</option>
                         <option value="absent">부재중</option>
                         <option value="vacant">공실(0)</option>
                         <option value="broken">고장/교체</option>
                         <option value="memo">특이사항</option>
                     </select>
+                    <button type="button" onclick="setSameAsPrev()"
+                        class="px-2.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-extrabold text-[11px] shrink-0">
+                        전월동일
+                    </button>
                     <input type="text" id="fieldMemoInput" oninput="handleMemoInput(this.value)"
-                        placeholder="특이사항 메모 (예: 부재중, 적치물, 계량기 교체 등)"
-                        class="flex-1 min-w-0 bg-slate-50 border border-slate-200 focus:border-slate-500 focus:bg-white rounded-xl px-3 py-2 text-xs outline-none">
-                </div>
-
-                <!-- 4x4 대형 모바일 키패드 -->
-                <div class="grid grid-cols-4 gap-1.5">
-                    <button type="button" onclick="pressKeypad('7')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">7</button>
-                    <button type="button" onclick="pressKeypad('8')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">8</button>
-                    <button type="button" onclick="pressKeypad('9')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">9</button>
-                    <button type="button" onclick="pressBackspace()" class="py-3.5 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-900 font-extrabold text-sm flex items-center justify-center">
-                        ⌫ 지움
-                    </button>
-
-                    <button type="button" onclick="pressKeypad('4')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">4</button>
-                    <button type="button" onclick="pressKeypad('5')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">5</button>
-                    <button type="button" onclick="pressKeypad('6')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">6</button>
-                    <button type="button" onclick="clearCurrentInput()" class="py-3.5 rounded-xl bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-800 font-extrabold text-xs">
-                        전체삭제
-                    </button>
-
-                    <button type="button" onclick="pressKeypad('1')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">1</button>
-                    <button type="button" onclick="pressKeypad('2')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">2</button>
-                    <button type="button" onclick="pressKeypad('3')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">3</button>
-                    <button type="button" onclick="setSameAsPrev()" class="py-3.5 rounded-xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-extrabold text-xs leading-tight">
-                        전월동일<br>(사용 0)
-                    </button>
-
-                    <button type="button" onclick="pressKeypad('0')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900 tabular-nums">0</button>
-                    <button type="button" onclick="pressKeypad('.')" class="py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-2xl font-black text-slate-900">.</button>
-                    <button type="button" onclick="saveAndAdvance()"
-                        class="col-span-2 py-3.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black text-base shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition">
-                        <span>저장 후 다음</span>
-                        <span id="btnSaveNextTarget" class="text-xs font-bold bg-emerald-700/80 px-2 py-0.5 rounded-md tabular-nums">1002호 ➔</span>
-                    </button>
+                        placeholder="특이사항 메모..."
+                        class="flex-1 min-w-0 bg-slate-50 border border-slate-200 focus:border-slate-500 focus:bg-white rounded-xl px-2.5 py-2 text-xs outline-none">
                 </div>
             </div>
         </section>
@@ -924,7 +936,7 @@
             const diffEl = document.getElementById('fieldDiffPct');
             if (ev.usage !== null) {
                 usageEl.textContent = ev.usage.toLocaleString();
-                usageEl.className = `text-lg sm:text-xl font-black tabular-nums mt-0.5 ${ev.usage < 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+                usageEl.className = `text-2xl sm:text-3xl font-black tabular-nums leading-tight mt-0.5 ${ev.usage < 0 ? 'text-rose-600' : 'text-emerald-600'}`;
                 if (rec.prevUsage > 0) {
                     const ratio = Math.round(((ev.usage - rec.prevUsage) / rec.prevUsage) * 100);
                     diffEl.textContent = `전월대비 ${ratio >= 0 ? '+' : ''}${ratio}%`;
@@ -934,7 +946,7 @@
                 }
             } else {
                 usageEl.textContent = '-';
-                usageEl.className = 'text-lg sm:text-xl font-black text-slate-400 tabular-nums mt-0.5';
+                usageEl.className = 'text-2xl sm:text-3xl font-black text-slate-400 tabular-nums leading-tight mt-0.5';
                 diffEl.textContent = '자동계산';
                 diffEl.className = 'text-[10px] font-bold text-slate-400 tabular-nums';
             }
