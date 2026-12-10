@@ -1080,6 +1080,29 @@
         // =========================================================================
         let recognition = null;
         let isListening = false;
+        let continuousRestartTimer = null;
+
+        function ensureContinuousListening() {
+            if (!state.continuousVoice) return;
+            if (!recognition) {
+                recognition = initSpeechRecognition();
+                if (!recognition) return;
+            }
+            recognition.continuous = true;
+            updateMicUI(true);
+            if (!isListening) {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    clearTimeout(continuousRestartTimer);
+                    continuousRestartTimer = setTimeout(() => {
+                        if (state.continuousVoice && !isListening) {
+                            try { recognition.start(); } catch (err) {}
+                        }
+                    }, 60);
+                }
+            }
+        }
 
         function initSpeechRecognition() {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1087,6 +1110,7 @@
 
             const rec = new SpeechRecognition();
             rec.lang = 'ko-KR';
+            rec.continuous = Boolean(state.continuousVoice);
             rec.interimResults = false;
             rec.maxAlternatives = 1;
 
@@ -1097,15 +1121,29 @@
 
             rec.onend = () => {
                 isListening = false;
-                updateMicUI(false);
-                if (state.continuousVoice && state.activeTab === 'field') {
-                    setTimeout(() => {
-                        try { rec.start(); } catch (e) {}
-                    }, 300);
+                if (state.continuousVoice) {
+                    ensureContinuousListening();
+                    return;
                 }
+                updateMicUI(false);
             };
 
             rec.onerror = (event) => {
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    state.continuousVoice = false;
+                    document.getElementById('continuousVoiceToggle').checked = false;
+                    isListening = false;
+                    updateMicUI(false);
+                    document.getElementById('voiceStatusTitle').textContent = `음성 오류: ${event.error}`;
+                    return;
+                }
+                if (state.continuousVoice) {
+                    if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                        document.getElementById('voiceTranscriptHint').textContent = `음성 재연결 중... (${event.error})`;
+                    }
+                    updateMicUI(true);
+                    return;
+                }
                 isListening = false;
                 updateMicUI(false);
                 if (event.error !== 'no-speech') {
@@ -1114,9 +1152,15 @@
             };
 
             rec.onresult = (event) => {
-                const transcript = event.results[0][0].transcript.trim();
-                document.getElementById('voiceTranscriptHint').textContent = `인식됨: "${transcript}"`;
-                processKoreanVoiceCommand(transcript);
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        const transcript = event.results[i][0].transcript.trim();
+                        if (transcript) {
+                            document.getElementById('voiceTranscriptHint').textContent = `인식됨: "${transcript}"`;
+                            processKoreanVoiceCommand(transcript);
+                        }
+                    }
+                }
             };
 
             return rec;
@@ -1130,21 +1174,43 @@
                     return;
                 }
             }
-            if (isListening) {
+            if (isListening || state.continuousVoice) {
                 state.continuousVoice = false;
                 document.getElementById('continuousVoiceToggle').checked = false;
-                recognition.stop();
+                clearTimeout(continuousRestartTimer);
+                updateMicUI(false);
+                try { recognition.stop(); } catch (e) {}
             } else {
+                recognition.continuous = Boolean(state.continuousVoice);
                 try { recognition.start(); } catch (e) {}
             }
         }
 
         function toggleContinuousVoice(checked) {
             state.continuousVoice = checked;
-            if (checked && !isListening) {
-                toggleVoiceRecognition();
-            } else if (!checked && isListening && recognition) {
-                recognition.stop();
+            if (checked) {
+                if (!recognition) {
+                    recognition = initSpeechRecognition();
+                    if (!recognition) {
+                        state.continuousVoice = false;
+                        document.getElementById('continuousVoiceToggle').checked = false;
+                        showToast('이 브라우저는 한국어 음성 인식을 지원하지 않습니다.');
+                        return;
+                    }
+                }
+                if (isListening && !recognition.continuous) {
+                    recognition.continuous = true;
+                    updateMicUI(true);
+                    try { recognition.stop(); } catch (e) {}
+                } else {
+                    ensureContinuousListening();
+                }
+            } else {
+                clearTimeout(continuousRestartTimer);
+                updateMicUI(false);
+                if (isListening && recognition) {
+                    try { recognition.stop(); } catch (e) {}
+                }
             }
         }
 
@@ -1153,7 +1219,9 @@
             const title = document.getElementById('voiceStatusTitle');
             if (active) {
                 btn.className = 'w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 mic-recording transition';
-                title.textContent = '🎙️ 듣는 중... 숫자 또는 명령어를 말하세요';
+                title.textContent = state.continuousVoice
+                    ? '🎙️ 연속 듣는 중... 숫자 또는 명령어를 말하세요'
+                    : '🎙️ 듣는 중... 숫자 또는 명령어를 말하세요';
                 title.className = 'text-xs font-extrabold text-rose-600 truncate';
             } else {
                 btn.className = 'w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center shrink-0 transition';
