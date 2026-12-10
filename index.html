@@ -1280,77 +1280,86 @@
         }
 
         /**
-         * 시트(전기A동~C동 / 수도A동~C동)에서 동/호 행(101호~1211호)과 전월(또는 직전월) 행을 찾아 전월지침 갱신
+         * 시트 내 모든 층별 블록('동/호' -> 101호~109호, 201호~209호 ... 1201호~1211호) 탐색 헬퍼
+         */
+        function extractFloorBlocksFromSheet(sheet) {
+            const blocks = [];
+            sheet.eachRow((row, rowNumber) => {
+                let matchCnt = 0;
+                const roomColMap = {};
+                row.eachCell((cell, colNumber) => {
+                    const txt = getCellPlainText(cell).replace(/\s+/g, '');
+                    const m = txt.match(/^(\d{3,4})호?$/);
+                    if (m) {
+                        const rNo = parseInt(m[1], 10);
+                        if (rNo >= 101 && rNo <= 1211) {
+                            roomColMap[rNo] = colNumber;
+                            matchCnt++;
+                        }
+                    }
+                });
+                if (matchCnt >= 5) {
+                    blocks.push({ headerRowNum: rowNumber, roomColMap });
+                }
+            });
+
+            for (let i = 0; i < blocks.length; i++) {
+                blocks[i].endRowNum = (i + 1 < blocks.length)
+                    ? blocks[i + 1].headerRowNum - 1
+                    : sheet.rowCount;
+            }
+            return blocks;
+        }
+
+        /**
+         * 시트(전기A동~C동 / 수도A동~C동)의 모든 층 블록에서 전월(또는 직전월) 행을 찾아 전월지침 갱신
          */
         async function parsePreviousReadingsFromWorkbook(buffer, mType) {
             const workbook = new ExcelJS.Workbook();
             await workbook.xlsx.load(buffer);
             const prefix = mType === 'electric' ? '전기' : '수도';
             const validMonths = mType === 'electric' ? ELECTRIC_MONTHS : WATER_MONTHS;
+            const prevMonthCandidate = getPreviousMonth(state.selectedMonth, validMonths);
             let updatedCount = 0;
 
             ['A', 'B', 'C'].forEach(bCode => {
                 const sheet = workbook.getWorksheet(`${prefix}${bCode}동`) || workbook.getWorksheet(`${bCode}동`);
                 if (!sheet) return;
 
-                // 1) '호'가 포함된 헤더 행에서 호수별 열 인덱스 매핑
-                let roomColMap = {}; // { roomNo: colNumber }
-                let headerRowNum = -1;
+                const blocks = extractFloorBlocksFromSheet(sheet);
+                blocks.forEach(block => {
+                    let prevRowNum = -1;
+                    for (let r = block.headerRowNum + 1; r <= block.endRowNum; r++) {
+                        const row = sheet.getRow(r);
+                        const labelA = getCellPlainText(row.getCell(1)).replace(/\s+/g, '');
+                        const labelB = getCellPlainText(row.getCell(2)).replace(/\s+/g, '');
+                        const combined = labelA + labelB;
 
-                sheet.eachRow((row, rowNumber) => {
-                    if (headerRowNum !== -1) return;
-                    let matchCnt = 0;
-                    const tempMap = {};
-                    row.eachCell((cell, colNumber) => {
-                        const txt = getCellPlainText(cell).replace(/\s+/g, '');
-                        const m = txt.match(/^(\d{3,4})호?$/);
-                        if (m) {
-                            const rNo = parseInt(m[1], 10);
-                            if (rNo >= 101 && rNo <= 1211) {
-                                tempMap[rNo] = colNumber;
-                                matchCnt++;
-                            }
+                        if (combined.includes('전월')) {
+                            prevRowNum = r;
+                            break;
+                        } else if (prevRowNum === -1 && (
+                            labelA === `${prevMonthCandidate}월` || labelB === `${prevMonthCandidate}월` ||
+                            labelA === `${prevMonthCandidate}` || labelB === `${prevMonthCandidate}`
+                        )) {
+                            prevRowNum = r;
+                        }
+                    }
+
+                    if (prevRowNum === -1) return;
+
+                    const prevRow = sheet.getRow(prevRowNum);
+                    Object.entries(block.roomColMap).forEach(([rNoStr, colNum]) => {
+                        const unitId = `${bCode}-${rNoStr}`;
+                        const cellVal = getCellNumericValue(prevRow.getCell(colNum));
+                        if (cellVal !== null && !isNaN(cellVal)) {
+                            validMonths.forEach(m => {
+                                const rec = getRecord(unitId, mType, m);
+                                rec.prev = cellVal;
+                            });
+                            updatedCount++;
                         }
                     });
-                    if (matchCnt >= 10) {
-                        headerRowNum = rowNumber;
-                        roomColMap = tempMap;
-                    }
-                });
-
-                if (headerRowNum === -1) return;
-
-                // 2) '전월' 행 또는 직전 월 행 탐색
-                let prevRowNum = -1;
-                const prevMonthCandidate = getPreviousMonth(state.selectedMonth, validMonths);
-
-                sheet.eachRow((row, rowNumber) => {
-                    if (rowNumber <= headerRowNum) return;
-                    const labelA = getCellPlainText(row.getCell(1)).replace(/\s+/g, '');
-                    const labelB = getCellPlainText(row.getCell(2)).replace(/\s+/g, '');
-                    const combined = labelA + labelB;
-
-                    if (combined.includes('전월')) {
-                        prevRowNum = rowNumber;
-                    } else if (prevRowNum === -1 && (labelA === `${prevMonthCandidate}월` || labelB === `${prevMonthCandidate}월`)) {
-                        prevRowNum = rowNumber;
-                    }
-                });
-
-                if (prevRowNum === -1) return;
-
-                // 3) 각 세대 레코드의 prev 지침 업데이트
-                const prevRow = sheet.getRow(prevRowNum);
-                Object.entries(roomColMap).forEach(([rNoStr, colNum]) => {
-                    const unitId = `${bCode}-${rNoStr}`;
-                    const cellVal = getCellNumericValue(prevRow.getCell(colNum));
-                    if (cellVal !== null && !isNaN(cellVal)) {
-                        validMonths.forEach(m => {
-                            const rec = getRecord(unitId, mType, m);
-                            rec.prev = cellVal;
-                        });
-                        updatedCount++;
-                    }
                 });
             });
 
@@ -1358,7 +1367,7 @@
         }
 
         /**
-         * ExcelJS를 사용해 업로드된 원본 양식(병합 셀·서식·보조시트 유지)에 당월지침 자동 기입 후 다운로드
+         * ExcelJS를 사용해 업로드된 원본 양식(모든 층 블록·병합 셀·서식·보조시트 유지)에 당월지침 자동 기입 후 다운로드
          */
         async function exportToOfficeExcel() {
             const mType = state.meterType;
@@ -1384,54 +1393,31 @@
                     const sheet = workbook.getWorksheet(`${prefix}${bCode}동`) || workbook.getWorksheet(`${bCode}동`);
                     if (!sheet) return;
 
-                    // 호수 열 매핑 탐색
-                    let roomColMap = {};
-                    let headerRowNum = -1;
-                    sheet.eachRow((row, rowNumber) => {
-                        if (headerRowNum !== -1) return;
-                        let matchCnt = 0;
-                        const tempMap = {};
-                        row.eachCell((cell, colNumber) => {
-                            const txt = getCellPlainText(cell).replace(/\s+/g, '');
-                            const m = txt.match(/^(\d{3,4})호?$/);
-                            if (m) {
-                                const rNo = parseInt(m[1], 10);
-                                if (rNo >= 101 && rNo <= 1211) {
-                                    tempMap[rNo] = colNumber;
-                                    matchCnt++;
-                                }
+                    const blocks = extractFloorBlocksFromSheet(sheet);
+                    blocks.forEach(block => {
+                        let targetRowNum = -1;
+                        for (let r = block.headerRowNum + 1; r <= block.endRowNum; r++) {
+                            const row = sheet.getRow(r);
+                            const c1 = getCellPlainText(row.getCell(1)).replace(/\s+/g, '');
+                            const c2 = getCellPlainText(row.getCell(2)).replace(/\s+/g, '');
+                            if (c1 === `${month}월` || c2 === `${month}월` || c1 === `${month}` || c2 === `${month}`) {
+                                targetRowNum = r;
+                                break;
+                            }
+                        }
+
+                        if (targetRowNum === -1) return;
+
+                        const targetRow = sheet.getRow(targetRowNum);
+                        Object.entries(block.roomColMap).forEach(([rNoStr, colNum]) => {
+                            const unitId = `${bCode}-${rNoStr}`;
+                            const rec = getRecord(unitId, mType, month);
+                            if (rec && rec.curr !== null && rec.curr !== '' && !isNaN(Number(rec.curr))) {
+                                const cell = targetRow.getCell(colNum);
+                                cell.value = Number(rec.curr);
+                                filledCells++;
                             }
                         });
-                        if (matchCnt >= 10) {
-                            headerRowNum = rowNumber;
-                            roomColMap = tempMap;
-                        }
-                    });
-
-                    if (headerRowNum === -1) return;
-
-                    // 선택한 검침 월 행 탐색 (예: "12월" 또는 "12")
-                    let targetRowNum = -1;
-                    sheet.eachRow((row, rowNumber) => {
-                        if (rowNumber <= headerRowNum || targetRowNum !== -1) return;
-                        const c1 = getCellPlainText(row.getCell(1)).replace(/\s+/g, '');
-                        const c2 = getCellPlainText(row.getCell(2)).replace(/\s+/g, '');
-                        if (c1 === `${month}월` || c2 === `${month}월` || c1 === `${month}` || c2 === `${month}`) {
-                            targetRowNum = rowNumber;
-                        }
-                    });
-
-                    if (targetRowNum === -1) return;
-
-                    const targetRow = sheet.getRow(targetRowNum);
-                    Object.entries(roomColMap).forEach(([rNoStr, colNum]) => {
-                        const unitId = `${bCode}-${rNoStr}`;
-                        const rec = getRecord(unitId, mType, month);
-                        if (rec && rec.curr !== null && rec.curr !== '' && !isNaN(Number(rec.curr))) {
-                            const cell = targetRow.getCell(colNum);
-                            cell.value = Number(rec.curr);
-                            filledCells++;
-                        }
                     });
                 });
 
