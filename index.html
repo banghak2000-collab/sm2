@@ -931,40 +931,6 @@
             "C-1203": 182, "C-1205": 238, "C-1206": 218, "C-1207": 166, "C-1208": 253, "C-1209": 163
         };
 
-        // 2026년 10월 전기 전월지침 (10월 검침 기준 전월지침)
-        const ELECTRIC_2026_10_PREV = {
-            "A-101": 17678, "A-102": 9936, "A-103": 19976, "A-105": 11373, "A-106": 22447, "A-107": 12002, "A-108": 15025, "A-109": 15492, "A-201": 16577, "A-202": 17961,
-            "A-203": 17645, "A-205": 23838, "A-206": 19664, "A-207": 13985, "A-208": 14991, "A-209": 14874, "A-301": 12609, "A-302": 13884, "A-303": 16666, "A-305": 22358,
-            "A-306": 12307, "A-307": 9114, "A-308": 15950, "A-309": 24847, "A-401": 21272, "A-402": 20407, "A-403": 16098, "A-405": 19574, "A-406": 21063, "A-407": 19651,
-            "A-408": 22656, "A-409": 26178, "A-501": 11077, "A-502": 12446, "A-503": 23265, "A-505": 13926, "A-506": 18745, "A-507": 20882, "A-508": 15160, "A-509": 14491,
-            "A-601": 21978, "A-602": 18752, "A-603": 22936, "A-605": 13458, "A-606": 17269, "A-607": 12595, "A-608": 15757, "A-609": 15911, "A-701": 20956, "A-702": 20282,
-            "A-703": 22728, "A-705": 15763, "A-706": 12636, "A-707": 16685, "A-708": 15993, "A-709": 16538, "A-801": 18953, "A-802": 19894, "A-803": 23228, "A-805": 16613,
-            "A-806": 15475, "A-807": 16800, "A-808": 17182, "A-809": 18338, "A-901": 12245, "A-902": 19730, "A-903": 16866, "A-905": 20971, "A-906": 17197, "A-907": 16330,
-            "A-908": 13884, "A-909": 16277, "A-1001": 15741, "A-1002": 17351, "A-1003": 14334, "A-1005": 23971, "A-1006": 14731, "A-1007": 11836, "A-1008": 19609, "A-1009": 14148,
-            "B-101": 16808, "B-102": 17300, "B-103": 15890, "B-105": 15398, "B-106": 13344, "B-107": 16243, "B-108": 14514, "B-109": 13255, "B-110": 14871, "B-111": 16522,
-            "B-201": 17168, "B-202": 11374, "B-203": 14233, "B-205": 11754, "B-206": 12032, "B-207": 17334, "B-208": 16092, "B-209": 12965, "B-210": 12176, "B-211": 13748,
-            "B-301": 14533, "B-302": 16200, "B-303": 16242, "B-305": 14343, "B-306": 19073, "B-307": 14256, "B-308": 13520, "B-309": 14166, "B-310": 9939, "B-311": 11920,
-            "B-401": 17198, "B-402": 15780, "B-403": 20024, "B-405": 14451, "B-406": 17995, "B-407": 18186, "B-408": 16541, "B-409": 15534, "B-410": 10063, "B-411": 11528,
-            "B-501": 14234, "B-502": 15130, "B-503": 13989, "B-505": 16554, "B-506": 17999, "B-507": 16400, "B-508": 16958, "B-509": 17398, "B-510": 12423, "B-511": 15045,
-            "B-601": 11725, "B-602": 14158, "B-603": 13172, "B-605": 14552, "B-606": 10718, "B-607": 18791, "B-608": 16483, "B-609": 12284, "B-610": 16784, "B-611": 16311,
-            "B-701": 12999, "B-702": 12916, "B-703": 13781, "B-705": 11499, "B-706": 10694, "B-707": 17784, "B-708": 12377, "B-709": 12588, "B-710": 14614, "B-711": 14366,
-            "B-801": 14453, "B-802": 11038, "B-803": 14206, "B-805": 17488, "B-806": 15973, "B-807": 10979, "B-808": 15047, "B-809": 15884, "B-810": 11047, "B-811": 13956,
-            "B-901": 16285, "B-902": 16532, "B-903": 12238, "B-905": 15877, "B-906": 18176, "B-907": 9045, "B-908": 17018, "B-909": 16648, "B-910": 12858, "B-911": 13359,
-            "B-1001": 12785, "B-1002": 13526, "B-1003": 14215, "B-1005": 15665, "B-1006": 15893, "B-1007": 15773, "B-1008": 12813, "B-1009": 12804, "B-1010": 13644, "B-1011": 12562,
-            "B-1101": 12043, "B-1102": 18144, "B-1103": 11899, "B-1105": 11707, "B-1106": 13451, "B-1107": 15440, "B-1108": 18622, "B-1109": 12896, "B-1110": 14442, "B-1111": 13126,
-            "B-1201": 14627, "B-1202": 11811, "B-1203": 13890, "B-1205": 12941, "B-1206": 16708, "B-1207": 17340, "B-1208": 15037, "B-1209": 11535, "B-1210": 14151, "B-1211": 14565,
-            "C-101": 13060, "C-102": 11775, "C-103": 11417, "C-105": 14304, "C-106": 15229, "C-107": 9922, "C-108": 11924, "C-109": 13574, "C-201": 12769, "C-202": 14267,
-            "C-203": 15993, "C-205": 12775, "C-206": 13006, "C-207": 15493, "C-208": 16996, "C-209": 13824, "C-301": 13261, "C-302": 13803, "C-303": 19504, "C-305": 13295,
-            "C-306": 13850, "C-307": 14174, "C-308": 11894, "C-309": 17396, "C-401": 14978, "C-402": 14899, "C-403": 16497, "C-405": 12435, "C-406": 15370, "C-407": 17968,
-            "C-408": 13436, "C-409": 16226, "C-501": 13804, "C-502": 16699, "C-503": 13450, "C-505": 13127, "C-506": 17340, "C-507": 12446, "C-508": 12802, "C-509": 15488,
-            "C-601": 12598, "C-602": 13425, "C-603": 14264, "C-605": 9466, "C-606": 15178, "C-607": 15226, "C-608": 11368, "C-609": 14925, "C-701": 16669, "C-702": 13943,
-            "C-703": 15371, "C-705": 9939, "C-706": 15208, "C-707": 14288, "C-708": 14621, "C-709": 16545, "C-801": 13439, "C-802": 15223, "C-803": 9775, "C-805": 13647,
-            "C-806": 16237, "C-807": 13790, "C-808": 15232, "C-809": 10188, "C-901": 12284, "C-902": 14459, "C-903": 12389, "C-905": 14536, "C-906": 12635, "C-907": 14158,
-            "C-908": 14005, "C-909": 17479, "C-1001": 11541, "C-1002": 15888, "C-1003": 13007, "C-1005": 13818, "C-1006": 13072, "C-1007": 15065, "C-1008": 13298, "C-1009": 14360,
-            "C-1101": 12602, "C-1102": 16810, "C-1103": 14214, "C-1105": 12200, "C-1106": 13897, "C-1107": 14162, "C-1108": 14430, "C-1109": 12281, "C-1201": 16673, "C-1202": 15760,
-            "C-1203": 13520, "C-1205": 16815, "C-1206": 15776, "C-1207": 12787, "C-1208": 16954, "C-1209": 12448
-        };
-
         function restoreWater202612Baseline(interactive = false) {
             if (interactive) {
                 const ok = window.confirm('수도 전월지침을 [수도검침2026 12월.xlsx] 기준값으로 일괄 반영하시겠습니까?\n(이미 입력된 당월지침은 유지됩니다.)');
@@ -997,8 +963,8 @@
                 if (!state.records.electric[m]) state.records.electric[m] = {};
                 Object.keys(ELECTRIC_2026_11_25_PREV).forEach(unitId => {
                     const rec = getRecord(unitId, 'electric', m);
-                    if (m === 10 && ELECTRIC_2026_10_PREV[unitId] !== undefined) {
-                        rec.prev = ELECTRIC_2026_10_PREV[unitId];
+                    if (m === 10) {
+                        rec.prev = null;
                         rec.curr = ELECTRIC_2026_11_25_PREV[unitId];
                         rec.prevUsage = 0;
                     } else if (m === 11) {
@@ -1056,9 +1022,9 @@
                                     memo: ''
                                 };
                             } else if (mType === 'electric' && ELECTRIC_2026_11_25_PREV[u.id] !== undefined) {
-                                if (m === 10 && ELECTRIC_2026_10_PREV[u.id] !== undefined) {
+                                if (m === 10) {
                                     state.records[mType][m][u.id] = {
-                                        prev: ELECTRIC_2026_10_PREV[u.id],
+                                        prev: null,
                                         prevUsage: 0,
                                         curr: ELECTRIC_2026_11_25_PREV[u.id],
                                         status: 'normal',
@@ -1116,19 +1082,19 @@
                 const rec11 = state.records.electric[11][u.id];
                 const rec12 = state.records.electric[12][u.id];
 
-                // 1) 기존 10월 값 삭제 후 11월 값을 10월에 입력
+                // 1) 기존 10월 값 삭제 후 11월 값을 10월에 입력 (당월지침만 유지)
                 delete state.records.electric[10][u.id];
                 if (rec11) {
                     state.records.electric[10][u.id] = {
-                        prev: rec11.prev,
-                        prevUsage: rec11.prevUsage !== undefined ? rec11.prevUsage : 0,
+                        prev: u.electricOnly ? rec11.prev : null,
+                        prevUsage: u.electricOnly && rec11.prevUsage !== undefined ? rec11.prevUsage : 0,
                         curr: rec11.curr !== undefined ? rec11.curr : null,
                         status: rec11.status || 'normal',
                         memo: rec11.memo || ''
                     };
-                } else if (!u.electricOnly && ELECTRIC_2026_10_PREV[u.id] !== undefined) {
+                } else if (!u.electricOnly && ELECTRIC_2026_11_25_PREV[u.id] !== undefined) {
                     state.records.electric[10][u.id] = {
-                        prev: ELECTRIC_2026_10_PREV[u.id],
+                        prev: null,
                         prevUsage: 0,
                         curr: ELECTRIC_2026_11_25_PREV[u.id],
                         status: 'normal',
@@ -1202,6 +1168,20 @@
                     state.electricMonthShift1011Applied = true;
                 }
             }
+            // 기존 브라우저 캐시가 있는 경우 10월 전기검침 데이터는 당월지침만 남기고 전월지침/전월사용 제거
+            if (!state.electricMonth10CurrOnlyApplied) {
+                if (state.records.electric && state.records.electric[10]) {
+                    state.units.forEach(u => {
+                        if (u.electricOnly) return;
+                        const rec10 = state.records.electric[10][u.id];
+                        if (rec10) {
+                            rec10.prev = null;
+                            rec10.prevUsage = 0;
+                        }
+                    });
+                }
+                state.electricMonth10CurrOnlyApplied = true;
+            }
             saveState();
             renderAll();
         }
@@ -1234,15 +1214,17 @@
 
         function evaluateRecord(rec) {
             const hasReading = rec.curr !== null && rec.curr !== '' && !isNaN(Number(rec.curr));
+            const hasPrev = rec.prev !== null && rec.prev !== undefined && rec.prev !== '' && !isNaN(Number(rec.prev));
             const isCompleted = hasReading || (rec.status && rec.status !== 'normal');
             let usage = null;
             let anomaly = null; // { type: 'error'|'warn', msg: string }
 
-            if (hasReading) {
+            if (hasReading && hasPrev) {
                 const currNum = Number(rec.curr);
-                usage = Number((currNum - rec.prev).toFixed(2));
+                const prevNum = Number(rec.prev);
+                usage = Number((currNum - prevNum).toFixed(2));
                 if (usage < 0) {
-                    anomaly = { type: 'error', msg: `오입력 경고: 당월지침(${currNum})이 전월지침(${rec.prev})보다 작습니다.` };
+                    anomaly = { type: 'error', msg: `오입력 경고: 당월지침(${currNum})이 전월지침(${prevNum})보다 작습니다.` };
                 } else if (usage === 0) {
                     anomaly = { type: 'warn', msg: '사용량 0 알림: 공실 또는 계량기 정지 여부를 확인하세요.' };
                 } else if (rec.prevUsage > 0 && usage >= rec.prevUsage * 1.3) {
@@ -1250,7 +1232,7 @@
                     anomaly = { type: 'warn', msg: `급증 경고 (+${pct}%): 전월 사용량(${rec.prevUsage}) 대비 30% 이상 증가했습니다.` };
                 }
             }
-            return { hasReading, isCompleted, usage, anomaly };
+            return { hasReading, hasPrev, isCompleted, usage, anomaly };
         }
 
         // =========================================================================
@@ -1419,8 +1401,8 @@
             document.getElementById('nextMoveText').textContent = effectiveNextHint;
             document.getElementById('fieldUnitSymbol').textContent = unitSymbol;
 
-            document.getElementById('fieldPrevVal').textContent = rec.prev.toLocaleString();
-            document.getElementById('fieldPrevUsage').textContent = `전월사용 ${rec.prevUsage}`;
+            document.getElementById('fieldPrevVal').textContent = ev.hasPrev ? Number(rec.prev).toLocaleString() : '-';
+            document.getElementById('fieldPrevUsage').textContent = ev.hasPrev ? `전월사용 ${rec.prevUsage}` : '전월사용 -';
 
             const currEl = document.getElementById('fieldCurrVal');
             const statusLbl = document.getElementById('fieldStatusLabel');
@@ -1511,7 +1493,8 @@
 
         function setSameAsPrev() {
             const rec = getRecord(state.currentUnitId);
-            rec.curr = String(rec.prev);
+            const prevVal = (rec.prev !== null && rec.prev !== undefined && rec.prev !== '') ? rec.prev : 0;
+            rec.curr = String(prevVal);
             rec.status = 'vacant';
             saveState();
             renderAll();
@@ -1600,7 +1583,8 @@
             if (!unit) return;
             editingPrevUnitId = unitId;
             const rec = getRecord(unitId);
-            editingPrevOrigVal = rec.prev;
+            const hasPrev = rec.prev !== null && rec.prev !== undefined && rec.prev !== '' && !isNaN(Number(rec.prev));
+            editingPrevOrigVal = hasPrev ? rec.prev : '';
 
             const badge = document.getElementById('prevEditMeterBadge');
             if (state.meterType === 'electric') {
@@ -1612,8 +1596,8 @@
             }
 
             document.getElementById('prevEditUnitTitle').textContent = `${unit.displayName} 전월 지침 수정`;
-            document.getElementById('prevEditOrigHint').textContent = `기존값: ${Number(rec.prev).toLocaleString()}`;
-            document.getElementById('prevEditInput').value = rec.prev;
+            document.getElementById('prevEditOrigHint').textContent = hasPrev ? `기존값: ${Number(rec.prev).toLocaleString()}` : '기존값: -';
+            document.getElementById('prevEditInput').value = hasPrev ? rec.prev : '';
             document.getElementById('prevEditUsageInput').value = rec.prevUsage !== undefined ? rec.prevUsage : 0;
             document.getElementById('prevEditApplyAllMonths').checked = true;
 
@@ -1952,7 +1936,7 @@
                         <td class="py-2.5 px-2.5 text-slate-400 font-bold tabular-nums">${seqIdx + 1}</td>
                         <td class="py-2.5 px-2.5 font-black text-slate-900 tabular-nums">${u.displayName}</td>
                         <td class="py-2.5 px-2.5 text-slate-500 text-[11px]">${u.lineLabel}</td>
-                        <td onclick="event.stopPropagation(); openPrevEditModal('${u.id}')" title="눌러서 전월지침 수정" class="py-2.5 px-2.5 text-right text-slate-700 hover:bg-sky-50 hover:text-sky-700 font-bold tabular-nums underline decoration-dotted underline-offset-2">${rec.prev.toLocaleString()}</td>
+                        <td onclick="event.stopPropagation(); openPrevEditModal('${u.id}')" title="눌러서 전월지침 수정" class="py-2.5 px-2.5 text-right text-slate-700 hover:bg-sky-50 hover:text-sky-700 font-bold tabular-nums underline decoration-dotted underline-offset-2">${ev.hasPrev ? Number(rec.prev).toLocaleString() : '-'}</td>
                         <td class="py-2.5 px-2.5 text-right font-extrabold text-slate-900 tabular-nums">${ev.hasReading ? Number(rec.curr).toLocaleString() : '-'}</td>
                         <td class="py-2.5 px-2.5 text-right font-extrabold tabular-nums ${ev.usage !== null && ev.usage < 0 ? 'text-rose-600' : 'text-emerald-700'}">
                             ${ev.usage !== null ? ev.usage.toLocaleString() : '-'}
@@ -2312,7 +2296,7 @@
                 prevRow.getCell(1).value = '전월';
                 roomList.forEach((rNo, i) => {
                     const rec = getRecord(`${spec.code}-${rNo}`, mType, state.selectedMonth);
-                    prevRow.getCell(i + 2).value = rec.prev;
+                    prevRow.getCell(i + 2).value = (rec.prev !== null && rec.prev !== undefined && rec.prev !== '') ? Number(rec.prev) : null;
                 });
 
                 // 검침 월 행들 (Row 4~)
@@ -2613,9 +2597,12 @@
 
                 if (carryOverPrev && currRec.curr !== null && currRec.curr !== '' && !isNaN(Number(currRec.curr))) {
                     const newPrev = Number(currRec.curr);
-                    const lastUsage = Number((newPrev - currRec.prev).toFixed(2));
+                    const hasCurrPrev = currRec.prev !== null && currRec.prev !== undefined && currRec.prev !== '' && !isNaN(Number(currRec.prev));
                     nextRec.prev = newPrev;
-                    if (lastUsage >= 0) nextRec.prevUsage = lastUsage;
+                    if (hasCurrPrev) {
+                        const lastUsage = Number((newPrev - Number(currRec.prev)).toFixed(2));
+                        if (lastUsage >= 0) nextRec.prevUsage = lastUsage;
+                    }
                 }
                 nextRec.curr = null;
                 nextRec.status = 'normal';
