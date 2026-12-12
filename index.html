@@ -390,9 +390,9 @@
             <div class="bg-white rounded-2xl border-2 border-indigo-500/40 p-4 shadow-xs space-y-3">
                 <div>
                     <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[11px] font-extrabold">xpERP 전용 · 전산 업로드 양식 자동입력</span>
-                    <h2 class="text-base font-black text-slate-900 mt-1">xpERP 업로드용 엑셀 자동입력 (296세대 당월지침)</h2>
+                    <h2 class="text-base font-black text-slate-900 mt-1">xpERP 업로드용 엑셀 자동입력 (296세대 전월·당월지침)</h2>
                     <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                        기본 내장된 xpERP 원본 양식(전기: <code>insp_211m00</code> / 수도: <code>insp_212mE00</code>) 또는 매월 새로 내려받은 xpERP 파일을 사용해 <strong>A·B·C동 296세대의 당월지침 셀만</strong> 정확히 기입합니다. (<code>9999동</code>, 동계·합계, 페이지 반복 헤더, 서식·병합 셀 100% 보존)
+                        기본 내장된 xpERP 원본 양식(전기: <code>insp_211m00</code> / 수도: <code>insp_212mE00</code>) 또는 매월 새로 내려받은 xpERP 파일을 사용해 <strong>A·B·C동 296세대의 전월지침·당월지침 셀을</strong> 앱 데이터와 동기화하여 정확히 기입합니다. (<code>9999동</code>, 동계·합계, 페이지 반복 헤더, 서식·병합 셀 100% 보존)
                     </p>
                 </div>
 
@@ -400,7 +400,7 @@
                 <div class="grid grid-cols-1 gap-2">
                     <div class="p-3 rounded-xl border border-indigo-100 bg-indigo-50/50 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <div class="text-xs font-extrabold text-slate-800">⚡ xpERP 전기 양식 (insp_211m00 · I열)</div>
+                            <div class="text-xs font-extrabold text-slate-800">⚡ xpERP 전기 양식 (insp_211m00 · H·I열)</div>
                             <div id="xperpTplStatus-electric" class="text-[11px] text-indigo-700 font-bold truncate mt-0.5">✓ 기본 내장 양식 사용 중 (전기.xlsx)</div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -421,7 +421,7 @@
 
                     <div class="p-3 rounded-xl border border-indigo-100 bg-indigo-50/50 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <div class="text-xs font-extrabold text-slate-800">💧 xpERP 수도 양식 (insp_212mE00 · E열)</div>
+                            <div class="text-xs font-extrabold text-slate-800">💧 xpERP 수도 양식 (insp_212mE00 · D·E열)</div>
                             <div id="xperpTplStatus-water" class="text-[11px] text-indigo-700 font-bold truncate mt-0.5">✓ 기본 내장 양식 사용 중 (수도.xlsx)</div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -2487,7 +2487,8 @@
                 }
 
                 let currentDong = null;
-                let filledCells = 0;
+                let filledPrevCells = 0;
+                let filledCurrCells = 0;
 
                 for (let r = 1; r <= sheet.rowCount; r++) {
                     const row = sheet.getRow(r);
@@ -2507,13 +2508,19 @@
                         continue;
                     }
 
-                    // A·B·C동 296세대의 당월지침 셀 값만 업데이트 (9999동 및 기타 열·서식·병합 셀 원본 보존)
+                    // A·B·C동 296세대의 전월지침(prevCol) + 당월지침(currCol) 동기화 기입 (9999동 및 기타 열·서식·병합 셀 원본 보존)
                     if ((currentDong === 'A' || currentDong === 'B' || currentDong === 'C') && /^\d{3,4}$/.test(hStr)) {
                         const unitId = `${currentDong}-${parseInt(hStr, 10)}`;
                         const rec = getRecord(unitId, mType, month);
-                        if (rec && rec.curr !== null && rec.curr !== '' && !isNaN(Number(rec.curr))) {
-                            row.getCell(cfg.currCol).value = Number(rec.curr);
-                            filledCells++;
+                        if (rec) {
+                            if (rec.prev !== null && rec.prev !== '' && !isNaN(Number(rec.prev))) {
+                                row.getCell(cfg.prevCol).value = Number(rec.prev);
+                                filledPrevCells++;
+                            }
+                            if (rec.curr !== null && rec.curr !== '' && !isNaN(Number(rec.curr))) {
+                                row.getCell(cfg.currCol).value = Number(rec.curr);
+                                filledCurrCells++;
+                            }
                         }
                     }
                 }
@@ -2531,7 +2538,7 @@
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
 
-                showToast(`xpERP 업로드용 엑셀 다운로드 완료! (${filledCells}세대 당월지침 입력)`);
+                showToast(`xpERP 업로드용 엑셀 다운로드 완료! (전월 ${filledPrevCells}세대 / 당월 ${filledCurrCells}세대 반영)`);
             } catch (err) {
                 console.error(err);
                 showToast('xpERP 엑셀 파일 생성 중 오류가 발생했습니다.');
