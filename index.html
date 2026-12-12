@@ -177,9 +177,12 @@
                 <!-- 전월지침 / 당월지침 / 예상 사용량 세로 3단 집중 패널 -->
                 <div class="bg-slate-100/70 px-2.5 pt-2.5 pb-2.5">
                     <div class="border-t-2 border-b-2 border-slate-700 divide-y-2 divide-slate-700">
-                        <!-- 1단: 전월 지침 -->
-                        <div class="py-2.5 text-center">
-                            <div class="text-lg sm:text-xl font-extrabold text-slate-700">전월 지침</div>
+                        <!-- 1단: 전월 지침 (탭 또는 수정 버튼으로 즉시 수정 가능) -->
+                        <div onclick="openPrevEditModal()" class="py-2.5 text-center cursor-pointer hover:bg-slate-200/50 active:bg-slate-200/80 transition group">
+                            <div class="inline-flex items-center justify-center gap-1.5">
+                                <span class="text-lg sm:text-xl font-extrabold text-slate-700">전월 지침</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-slate-200 group-hover:bg-slate-300 text-slate-700 text-[11px] font-extrabold transition">✎ 수정</span>
+                            </div>
                             <div id="fieldPrevVal" class="text-5xl sm:text-6xl font-black text-slate-900 tabular-nums leading-none mt-1">0</div>
                             <div id="fieldPrevUsage" class="text-sm font-bold text-slate-500 tabular-nums mt-1">전월사용 -</div>
                         </div>
@@ -298,7 +301,7 @@
                         class="w-36 sm:w-44 bg-slate-100 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold focus:bg-white focus:border-slate-500 outline-none">
                 </div>
                 <p class="text-[11px] text-slate-500">
-                    * 목록은 실제 현장 검침 동선(A동 라인별 하향 → B동 S자 하향 → C동 S자 하향) 순서로 정렬됩니다. 행을 누르면 현장 입력으로 이동합니다.
+                    * 목록은 실제 현장 검침 동선(A동 라인별 하향 → B동 S자 하향 → C동 S자 하향) 순서로 정렬됩니다. 행을 누르면 현장 입력으로 이동하며, <strong>전월(✎)</strong> 숫자를 누르면 전월지침을 바로 수정할 수 있습니다.
                 </p>
             </div>
 
@@ -447,8 +450,8 @@
 
             <!-- 3. JSON 백업 / 복원 및 월 마감 초기화 -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-                <h3 class="text-sm font-extrabold text-slate-900">데이터 백업 · 복원 및 새 달 시작</h3>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <h3 class="text-sm font-extrabold text-slate-900">데이터 백업 · 복원 및 전월기준 초기화</h3>
+                <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="exportJsonBackup()"
                         class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
                         JSON 전체 백업
@@ -457,9 +460,13 @@
                         JSON 백업 복원
                         <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden">
                     </label>
+                    <button type="button" onclick="restoreWater202612Baseline(true)"
+                        class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-extrabold text-xs transition">
+                        💧 수도 전월지침(2026.12) 복원
+                    </button>
                     <button type="button" onclick="openNewMonthModal()"
-                        class="col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-xs transition">
-                        새 달 시작 (초기화)
+                        class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-xs transition">
+                        새 달 시작 (이월·초기화)
                     </button>
                 </div>
             </div>
@@ -512,6 +519,73 @@
                     <button onclick="closeNewMonthModal()"
                         class="w-full py-2 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">
                         취소
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 전월 지침 수정 모달 (전기 · 수도 · 공용 계량기 교체/오기 정정) -->
+    <!-- ===================================================================== -->
+    <div id="prevEditModal" class="fixed inset-0 z-50 hidden">
+        <div onclick="closePrevEditModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
+            <div class="pointer-events-auto w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5 border border-slate-200 space-y-3.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span id="prevEditMeterBadge" class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[11px] font-extrabold">💧 수도 검침</span>
+                        <h3 id="prevEditUnitTitle" class="text-lg font-black text-slate-900 mt-1">A-101호 전월 지침 수정</h3>
+                    </div>
+                    <button type="button" onclick="closePrevEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                        ✕
+                    </button>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="prevEditInput" class="text-xs font-extrabold text-slate-700">변경할 전월 지침</label>
+                            <span id="prevEditOrigHint" class="text-[11px] font-bold text-slate-400 tabular-nums">기존값: 0</span>
+                        </div>
+                        <input type="number" step="any" inputmode="decimal" id="prevEditInput"
+                            onkeydown="if(event.key==='Enter') savePrevEditModal()"
+                            class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-600 text-2xl font-black text-slate-900 tabular-nums text-right outline-none">
+                    </div>
+
+                    <!-- 현장 빠른 프리셋 버튼 -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="setPrevEditPresetZero()"
+                            class="py-2 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold transition">
+                            🔄 0 초기화 (계량기 교체)
+                        </button>
+                        <button type="button" onclick="restorePrevEditOriginal()"
+                            class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            기존값 되돌리기
+                        </button>
+                    </div>
+
+                    <div>
+                        <label for="prevEditUsageInput" class="block text-xs font-extrabold text-slate-700 mb-1">전월 사용량 (선택 · 급증비교 기준)</label>
+                        <input type="number" step="any" inputmode="decimal" id="prevEditUsageInput"
+                            onkeydown="if(event.key==='Enter') savePrevEditModal()"
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-600 text-base font-extrabold text-slate-800 tabular-nums text-right outline-none">
+                    </div>
+
+                    <label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 cursor-pointer">
+                        <input type="checkbox" id="prevEditApplyAllMonths" checked class="w-4 h-4 accent-emerald-600 rounded">
+                        <span class="text-xs font-bold text-slate-700">현재 월 및 이후 모든 검침 월에도 동일 적용</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="closePrevEditModal()"
+                        class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                        취소
+                    </button>
+                    <button type="button" onclick="savePrevEditModal()"
+                        class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm transition">
+                        전월 지침 저장
                     </button>
                 </div>
             </div>
@@ -717,7 +791,98 @@
             return list;
         }
 
-        // 초기 샘플 전월지침 세팅 (실제 관리사무소 양식 업로드 시 덮어쓰기됨)
+        // 수도검침2026 12월.xlsx 기준 296세대 실제 전월지침 (A동 80 + B동 120 + C동 96)
+        const WATER_2026_12_PREV = {
+            "A-101": 3198, "A-102": 5655, "A-103": 5824, "A-105": 1244, "A-106": 4828, "A-107": 5400, "A-108": 2423, "A-109": 5207, "A-201": 6662, "A-202": 6015,
+            "A-203": 3671, "A-205": 2348, "A-206": 3300, "A-207": 5944, "A-208": 5123, "A-209": 3014, "A-301": 4832, "A-302": 6362, "A-303": 183, "A-305": 5051,
+            "A-306": 3146, "A-307": 5095, "A-308": 4761, "A-309": 5448, "A-401": 1341, "A-402": 1849, "A-403": 3327, "A-405": 3102, "A-406": 3973, "A-407": 3510,
+            "A-408": 8283, "A-409": 3231, "A-501": 4172, "A-502": 2013, "A-503": 9099, "A-505": 3001, "A-506": 2914, "A-507": 4479, "A-508": 4417, "A-509": 3874,
+            "A-601": 5754, "A-602": 7136, "A-603": 4877, "A-605": 4186, "A-606": 6188, "A-607": 6279, "A-608": 4841, "A-609": 3003, "A-701": 2451, "A-702": 4724,
+            "A-703": 6234, "A-705": 4562, "A-706": 3829, "A-707": 4952, "A-708": 4312, "A-709": 4160, "A-801": 4242, "A-802": 8411, "A-803": 4987, "A-805": 2771,
+            "A-806": 4276, "A-807": 3657, "A-808": 5093, "A-809": 5055, "A-901": 4857, "A-902": 5406, "A-903": 3073, "A-905": 5184, "A-906": 5478, "A-907": 4237,
+            "A-908": 3227, "A-909": 5820, "A-1001": 4975, "A-1002": 7555, "A-1003": 5469, "A-1005": 7794, "A-1006": 6447, "A-1007": 3284, "A-1008": 4669, "A-1009": 4158,
+            "B-101": 4212, "B-102": 5827, "B-103": 2543, "B-105": 4123, "B-106": 2042, "B-107": 1121, "B-108": 3827, "B-109": 3814, "B-110": 4285, "B-111": 3914,
+            "B-201": 3874, "B-202": 2193, "B-203": 1234, "B-205": 200, "B-206": 4295, "B-207": 3475, "B-208": 6814, "B-209": 3943, "B-210": 3170, "B-211": 6921,
+            "B-301": 2085, "B-302": 2549, "B-303": 340, "B-305": 579, "B-306": 9019, "B-307": 4299, "B-308": 3442, "B-309": 123, "B-310": 2757, "B-311": 865,
+            "B-401": 5215, "B-402": 4715, "B-403": 7294, "B-405": 2274, "B-406": 2897, "B-407": 2312, "B-408": 5227, "B-409": 2690, "B-410": 222, "B-411": 212,
+            "B-501": 3223, "B-502": 3142, "B-503": 2767, "B-505": 3504, "B-506": 4825, "B-507": 1662, "B-508": 4335, "B-509": 5209, "B-510": 3689, "B-511": 6953,
+            "B-601": 2971, "B-602": 4159, "B-603": 2846, "B-605": 1299, "B-606": 1625, "B-607": 4168, "B-608": 4129, "B-609": 3962, "B-610": 5869, "B-611": 6576,
+            "B-701": 3975, "B-702": 3113, "B-703": 3505, "B-705": 2179, "B-706": 2268, "B-707": 3326, "B-708": 1316, "B-709": 2734, "B-710": 5617, "B-711": 3029,
+            "B-801": 4025, "B-802": 2821, "B-803": 3864, "B-805": 5995, "B-806": 4300, "B-807": 1810, "B-808": 6769, "B-809": 3845, "B-810": 3406, "B-811": 4936,
+            "B-901": 4535, "B-902": 6358, "B-903": 2598, "B-905": 4594, "B-906": 3656, "B-907": 3429, "B-908": 3259, "B-909": 5124, "B-910": 3706, "B-911": 4024,
+            "B-1001": 1467, "B-1002": 3124, "B-1003": 4457, "B-1005": 3259, "B-1006": 610, "B-1007": 2780, "B-1008": 4652, "B-1009": 2876, "B-1010": 5660, "B-1011": 1598,
+            "B-1101": 2459, "B-1102": 5234, "B-1103": 2314, "B-1105": 3211, "B-1106": 2459, "B-1107": 3202, "B-1108": 5640, "B-1109": 4604, "B-1110": 4066, "B-1111": 3135,
+            "B-1201": 3329, "B-1202": 1534, "B-1203": 4025, "B-1205": 1607, "B-1206": 2961, "B-1207": 3483, "B-1208": 5047, "B-1209": 4560, "B-1210": 5289, "B-1211": 6992,
+            "C-101": 5559, "C-102": 4274, "C-103": 2045, "C-105": 8481, "C-106": 2417, "C-107": 1794, "C-108": 1288, "C-109": 3971, "C-201": 3221, "C-202": 2519,
+            "C-203": 3319, "C-205": 2692, "C-206": 3615, "C-207": 4115, "C-208": 870, "C-209": 1595, "C-301": 5253, "C-302": 1799, "C-303": 5865, "C-305": 4165,
+            "C-306": 3095, "C-307": 3136, "C-308": 245, "C-309": 5657, "C-401": 2099, "C-402": 1193, "C-403": 4482, "C-405": 5570, "C-406": 5329, "C-407": 6606,
+            "C-408": 2931, "C-409": 3422, "C-501": 4948, "C-502": 2645, "C-503": 3779, "C-505": 1339, "C-506": 5908, "C-507": 3887, "C-508": 3725, "C-509": 4740,
+            "C-601": 3179, "C-602": 1884, "C-603": 2747, "C-605": 1469, "C-606": 5592, "C-607": 4085, "C-608": 2184, "C-609": 4815, "C-701": 2854, "C-702": 8507,
+            "C-703": 6454, "C-705": 1873, "C-706": 7539, "C-707": 3920, "C-708": 4297, "C-709": 7758, "C-801": 4810, "C-802": 4479, "C-803": 2998, "C-805": 1856,
+            "C-806": 7457, "C-807": 2504, "C-808": 2628, "C-809": 1379, "C-901": 1269, "C-902": 2678, "C-903": 2829, "C-905": 2338, "C-906": 3394, "C-907": 2787,
+            "C-908": 2878, "C-909": 6495, "C-1001": 2852, "C-1002": 1450, "C-1003": 1779, "C-1005": 2540, "C-1006": 3045, "C-1007": 4883, "C-1008": 3268, "C-1009": 2366,
+            "C-1101": 3482, "C-1102": 3426, "C-1103": 4093, "C-1105": 2184, "C-1106": 127, "C-1107": 2729, "C-1108": 4338, "C-1109": 3145, "C-1201": 5456, "C-1202": 4737,
+            "C-1203": 1835, "C-1205": 4603, "C-1206": 3922, "C-1207": 3128, "C-1208": 4531, "C-1209": 2018
+        };
+
+        // 2026년 11월 수도 사용량 (전월사용 비교 기준)
+        const WATER_2026_11_USAGE = {
+            "A-101": 13, "A-102": 36, "A-103": 72, "A-105": 16, "A-106": 39, "A-107": 26, "A-108": 24, "A-109": 27, "A-201": 52, "A-202": 32,
+            "A-203": 29, "A-205": 32, "A-206": 44, "A-207": 35, "A-208": 53, "A-209": 34, "A-301": 25, "A-302": 26, "A-303": 34, "A-305": 36,
+            "A-306": 9, "A-307": 1, "A-308": 41, "A-309": 66, "A-401": 44, "A-402": 40, "A-403": 12, "A-405": 42, "A-406": 42, "A-407": 41,
+            "A-408": 50, "A-409": 24, "A-501": 4, "A-502": 22, "A-503": 101, "A-505": 34, "A-506": 16, "A-507": 22, "A-508": 37, "A-509": 26,
+            "A-601": 35, "A-602": 57, "A-603": 59, "A-605": 9, "A-606": 23, "A-607": 13, "A-608": 37, "A-609": 18, "A-701": 24, "A-702": 33,
+            "A-703": 34, "A-705": 21, "A-706": 13, "A-707": 38, "A-708": 23, "A-709": 39, "A-801": 23, "A-802": 60, "A-803": 61, "A-805": 25,
+            "A-806": 27, "A-807": 40, "A-808": 40, "A-809": 45, "A-901": 1, "A-902": 48, "A-903": 31, "A-905": 42, "A-906": 58, "A-907": 40,
+            "A-908": 27, "A-909": 31, "A-1001": 47, "A-1002": 96, "A-1003": 40, "A-1005": 70, "A-1006": 55, "A-1007": 32, "A-1008": 102, "A-1009": 40,
+            "B-101": 30, "B-102": 46, "B-103": 18, "B-105": 18, "B-106": 9, "B-107": 31, "B-108": 25, "B-109": 17, "B-110": 48, "B-111": 22,
+            "B-201": 43, "B-202": 16, "B-203": 13, "B-205": 14, "B-206": 35, "B-207": 43, "B-208": 49, "B-209": 52, "B-210": 30, "B-211": 58,
+            "B-301": 18, "B-302": 13, "B-303": 26, "B-305": 13, "B-306": 90, "B-307": 17, "B-308": 13, "B-309": 100, "B-310": 22, "B-311": 22,
+            "B-401": 41, "B-402": 42, "B-403": 72, "B-405": 9, "B-406": 31, "B-407": 26, "B-408": 46, "B-409": 13, "B-410": 8, "B-411": 28,
+            "B-501": 50, "B-502": 70, "B-503": 28, "B-505": 37, "B-506": 42, "B-507": 14, "B-508": 37, "B-509": 36, "B-510": 30, "B-511": 58,
+            "B-601": 1, "B-602": 18, "B-603": 25, "B-605": 21, "B-606": 6, "B-607": 32, "B-608": 28, "B-609": 8, "B-610": 58, "B-611": 44,
+            "B-701": 17, "B-702": 24, "B-703": 32, "B-705": 15, "B-706": 18, "B-707": 44, "B-708": 22, "B-709": 25, "B-710": 29, "B-711": 18,
+            "B-801": 26, "B-802": 13, "B-803": 24, "B-805": 49, "B-806": 43, "B-807": 6, "B-808": 29, "B-809": 39, "B-810": 9, "B-811": 17,
+            "B-901": 36, "B-902": 54, "B-903": 23, "B-905": 38, "B-906": 40, "B-907": 1, "B-908": 25, "B-909": 51, "B-910": 32, "B-911": 37,
+            "B-1001": 12, "B-1002": 8, "B-1003": 38, "B-1005": 42, "B-1006": 27, "B-1007": 30, "B-1008": 21, "B-1009": 19, "B-1010": 22, "B-1011": 15,
+            "B-1101": 28, "B-1102": 41, "B-1103": 12, "B-1105": 8, "B-1106": 17, "B-1107": 11, "B-1108": 48, "B-1109": 12, "B-1110": 20, "B-1111": 31,
+            "B-1201": 10, "B-1202": 6, "B-1203": 44, "B-1205": 12, "B-1206": 38, "B-1207": 43, "B-1208": 58, "B-1209": 21, "B-1210": 35, "B-1211": 55,
+            "C-101": 28, "C-102": 8, "C-103": 24, "C-105": 15, "C-106": 30, "C-107": 16, "C-108": 5, "C-109": 12, "C-201": 31, "C-202": 15,
+            "C-203": 29, "C-205": 30, "C-206": 9, "C-207": 34, "C-208": 39, "C-209": 15, "C-301": 26, "C-302": 15, "C-303": 55, "C-305": 23,
+            "C-306": 27, "C-307": 28, "C-308": 17, "C-309": 17, "C-401": 45, "C-402": 22, "C-403": 36, "C-405": 25, "C-406": 43, "C-407": 71,
+            "C-408": 33, "C-409": 29, "C-501": 35, "C-502": 24, "C-503": 15, "C-505": 16, "C-506": 51, "C-507": 11, "C-508": 22, "C-509": 34,
+            "C-601": 18, "C-602": 8, "C-603": 19, "C-605": 7, "C-606": 29, "C-607": 26, "C-608": 13, "C-609": 28, "C-701": 60, "C-702": 28,
+            "C-703": 42, "C-705": 13, "C-706": 61, "C-707": 27, "C-708": 20, "C-709": 50, "C-801": 28, "C-802": 35, "C-803": 5, "C-805": 19,
+            "C-806": 38, "C-807": 14, "C-808": 32, "C-809": 10, "C-901": 11, "C-902": 23, "C-903": 12, "C-905": 19, "C-906": 10, "C-907": 25,
+            "C-908": 21, "C-909": 60, "C-1001": 8, "C-1002": 43, "C-1003": 14, "C-1005": 21, "C-1006": 14, "C-1007": 35, "C-1008": 19, "C-1009": 33,
+            "C-1101": 13, "C-1102": 37, "C-1103": 27, "C-1105": 12, "C-1106": 23, "C-1107": 16, "C-1108": 30, "C-1109": 13, "C-1201": 55, "C-1202": 30,
+            "C-1203": 18, "C-1205": 33, "C-1206": 26, "C-1207": 10, "C-1208": 49, "C-1209": 11
+        };
+
+        function restoreWater202612Baseline(interactive = false) {
+            if (interactive) {
+                const ok = window.confirm('수도 전월지침을 [수도검침2026 12월.xlsx] 기준값으로 일괄 반영하시겠습니까?\n(이미 입력된 당월지침은 유지됩니다.)');
+                if (!ok) return;
+            }
+            WATER_MONTHS.forEach(m => {
+                if (!state.records.water[m]) state.records.water[m] = {};
+                Object.keys(WATER_2026_12_PREV).forEach(unitId => {
+                    const rec = getRecord(unitId, 'water', m);
+                    rec.prev = WATER_2026_12_PREV[unitId];
+                    if (WATER_2026_11_USAGE[unitId] !== undefined) {
+                        rec.prevUsage = WATER_2026_11_USAGE[unitId];
+                    }
+                });
+            });
+            state.waterPrev202612Applied = true;
+            if (interactive) {
+                saveState();
+                renderAll();
+                showToast('💧 2026년 12월 기준 수도 전월지침(296세대)이 반영되었습니다.');
+            }
+        }
+
+        // 초기 전월지침 세팅 (수도는 2026.12 실제 기준값 적용, 전기는 양식 업로드 시 덮어쓰기됨)
         function seedInitialRecords(units) {
             ['electric', 'water'].forEach(mType => {
                 const months = mType === 'electric' ? ELECTRIC_MONTHS : WATER_MONTHS;
@@ -734,14 +899,18 @@
                                     status: 'normal',
                                     memo: ''
                                 };
+                            } else if (mType === 'water' && WATER_2026_12_PREV[u.id] !== undefined) {
+                                state.records[mType][m][u.id] = {
+                                    prev: WATER_2026_12_PREV[u.id],
+                                    prevUsage: WATER_2026_11_USAGE[u.id] !== undefined ? WATER_2026_11_USAGE[u.id] : 0,
+                                    curr: null,
+                                    status: 'normal',
+                                    memo: ''
+                                };
                             } else {
                                 const seed = (u.roomNo * 13 + idx * 7);
-                                const prev = mType === 'electric'
-                                    ? 12400 + (seed % 7800)
-                                    : 840 + (seed % 620);
-                                const prevUsage = mType === 'electric'
-                                    ? 210 + (seed % 160)
-                                    : 14 + (seed % 18);
+                                const prev = 12400 + (seed % 7800);
+                                const prevUsage = 210 + (seed % 160);
                                 state.records[mType][m][u.id] = {
                                     prev,
                                     prevUsage,
@@ -774,6 +943,10 @@
                 }
             }
             seedInitialRecords(state.units);
+            // 기존 index_11 브라우저 캐시가 있더라도 2026.12 수도 전월지침 1회 자동 동기화 (당월 입력값 보존)
+            if (!state.waterPrev202612Applied) {
+                restoreWater202612Baseline(false);
+            }
             saveState();
             renderAll();
         }
@@ -1162,6 +1335,90 @@
         }
 
         // =========================================================================
+        // 4-2. 전기 · 수도 전월 지침 개별 수정 모달 (현장 검침 & 검침 대장 공용)
+        // =========================================================================
+        let editingPrevUnitId = null;
+        let editingPrevOrigVal = 0;
+
+        function openPrevEditModal(unitId = state.currentUnitId) {
+            const unit = state.units.find(u => u.id === unitId);
+            if (!unit) return;
+            editingPrevUnitId = unitId;
+            const rec = getRecord(unitId);
+            editingPrevOrigVal = rec.prev;
+
+            const badge = document.getElementById('prevEditMeterBadge');
+            if (state.meterType === 'electric') {
+                badge.textContent = `⚡ 전기 검침 · ${state.selectedMonth}월`;
+                badge.className = 'px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-extrabold';
+            } else {
+                badge.textContent = `💧 수도 검침 · ${state.selectedMonth}월`;
+                badge.className = 'px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[11px] font-extrabold';
+            }
+
+            document.getElementById('prevEditUnitTitle').textContent = `${unit.displayName} 전월 지침 수정`;
+            document.getElementById('prevEditOrigHint').textContent = `기존값: ${Number(rec.prev).toLocaleString()}`;
+            document.getElementById('prevEditInput').value = rec.prev;
+            document.getElementById('prevEditUsageInput').value = rec.prevUsage !== undefined ? rec.prevUsage : 0;
+            document.getElementById('prevEditApplyAllMonths').checked = true;
+
+            document.getElementById('prevEditModal').classList.remove('hidden');
+            setTimeout(() => {
+                const inp = document.getElementById('prevEditInput');
+                inp.focus();
+                inp.select();
+            }, 50);
+        }
+
+        function closePrevEditModal() {
+            document.getElementById('prevEditModal').classList.add('hidden');
+            editingPrevUnitId = null;
+        }
+
+        function setPrevEditPresetZero() {
+            document.getElementById('prevEditInput').value = 0;
+            document.getElementById('prevEditUsageInput').value = 0;
+        }
+
+        function restorePrevEditOriginal() {
+            document.getElementById('prevEditInput').value = editingPrevOrigVal;
+        }
+
+        function savePrevEditModal() {
+            if (!editingPrevUnitId) return;
+            const rawPrev = document.getElementById('prevEditInput').value.trim();
+            const newPrev = Number(rawPrev);
+            if (rawPrev === '' || isNaN(newPrev) || newPrev < 0) {
+                showToast('유효한 0 이상의 전월 지침 숫자를 입력하세요.');
+                return;
+            }
+
+            const rawUsage = document.getElementById('prevEditUsageInput').value.trim();
+            const newUsage = (rawUsage === '' || isNaN(Number(rawUsage))) ? null : Number(rawUsage);
+            const applyAllFuture = document.getElementById('prevEditApplyAllMonths').checked;
+
+            const mType = state.meterType;
+            const validMonths = mType === 'electric' ? ELECTRIC_MONTHS : WATER_MONTHS;
+            const targetMonths = applyAllFuture
+                ? validMonths.filter(m => m >= state.selectedMonth)
+                : [state.selectedMonth];
+
+            targetMonths.forEach(m => {
+                const rec = getRecord(editingPrevUnitId, mType, m);
+                rec.prev = newPrev;
+                if (newUsage !== null) {
+                    rec.prevUsage = newUsage;
+                }
+            });
+
+            const unit = state.units.find(u => u.id === editingPrevUnitId);
+            saveState();
+            closePrevEditModal();
+            renderAll();
+            showToast(`${unit ? unit.displayName : ''} 전월지침이 ${newPrev.toLocaleString()}(으)로 수정되었습니다.`);
+        }
+
+        // =========================================================================
         // 5. 한국어 음성 인식 (Web Speech API)
         // =========================================================================
         let recognition = null;
@@ -1440,7 +1697,7 @@
                         <td class="py-2.5 px-2.5 text-slate-400 font-bold tabular-nums">${seqIdx + 1}</td>
                         <td class="py-2.5 px-2.5 font-black text-slate-900 tabular-nums">${u.displayName}</td>
                         <td class="py-2.5 px-2.5 text-slate-500 text-[11px]">${u.lineLabel}</td>
-                        <td class="py-2.5 px-2.5 text-right text-slate-600 tabular-nums">${rec.prev.toLocaleString()}</td>
+                        <td onclick="event.stopPropagation(); openPrevEditModal('${u.id}')" title="눌러서 전월지침 수정" class="py-2.5 px-2.5 text-right text-slate-700 hover:bg-sky-50 hover:text-sky-700 font-bold tabular-nums underline decoration-dotted underline-offset-2">${rec.prev.toLocaleString()}</td>
                         <td class="py-2.5 px-2.5 text-right font-extrabold text-slate-900 tabular-nums">${ev.hasReading ? Number(rec.curr).toLocaleString() : '-'}</td>
                         <td class="py-2.5 px-2.5 text-right font-extrabold tabular-nums ${ev.usage !== null && ev.usage < 0 ? 'text-rose-600' : 'text-emerald-700'}">
                             ${ev.usage !== null ? ev.usage.toLocaleString() : '-'}
