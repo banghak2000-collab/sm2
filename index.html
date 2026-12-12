@@ -460,6 +460,10 @@
                         JSON 백업 복원
                         <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden">
                     </label>
+                    <button type="button" onclick="restoreElectric202611Baseline(true)"
+                        class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-extrabold text-xs transition">
+                        ⚡ 전기 11월(25일) 지침(2026.11) 복원
+                    </button>
                     <button type="button" onclick="restoreWater202612Baseline(true)"
                         class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-extrabold text-xs transition">
                         💧 수도 전월지침(2026.12) 복원
@@ -622,7 +626,7 @@
 
         let state = {
             meterType: 'electric',       // 'electric' | 'water'
-            selectedMonth: 12,
+            selectedMonth: 11,
             buildingFilter: 'ALL',       // 'ALL' | 'A' | 'B' | 'C'
             lineFilter: 'ALL',           // 'ALL' | '1-2' | '3-5' | '6-7' | '8-9'
             activeTab: 'field',          // 'field' | 'ledger' | 'excel'
@@ -791,6 +795,81 @@
             return list;
         }
 
+        // 전기.xlsx (2026년 11월 25일 검침) 기준 296세대 전월지침 · 당월지침 · 사용량 (A동 80 + B동 120 + C동 96)
+        const ELECTRIC_2026_11_DATA = {
+            "A-101": {"prev": 5677, "curr": 5960, "usage": 283}, "A-102": {"prev": 980, "curr": 1487, "usage": 507}, "A-103": {"prev": 422, "curr": 901, "usage": 479}, "A-105": {"prev": 381, "curr": 594, "usage": 213}, "A-106": {"prev": 1671, "curr": 2073, "usage": 402}, "A-107": {"prev": 7898, "curr": 8190, "usage": 292}, "A-108": {"prev": 6414, "curr": 6764, "usage": 350}, "A-109": {"prev": 8809, "curr": 8961, "usage": 152},
+            "A-201": {"prev": 6961, "curr": 7485, "usage": 524}, "A-202": {"prev": 8367, "curr": 8676, "usage": 309}, "A-203": {"prev": 9685, "curr": 9893, "usage": 208}, "A-205": {"prev": 1523, "curr": 1808, "usage": 285}, "A-206": {"prev": 4119, "curr": 4331, "usage": 212}, "A-207": {"prev": 2677, "curr": 2993, "usage": 316}, "A-208": {"prev": 3254, "curr": 3740, "usage": 486}, "A-209": {"prev": 4263, "curr": 4529, "usage": 266},
+            "A-301": {"prev": 2694, "curr": 3040, "usage": 346}, "A-302": {"prev": 8527, "curr": 8721, "usage": 194}, "A-303": {"prev": 7, "curr": 341, "usage": 334}, "A-305": {"prev": 7404, "curr": 7612, "usage": 208}, "A-306": {"prev": 7831, "curr": 7956, "usage": 125}, "A-307": {"prev": 8431, "curr": 8436, "usage": 5}, "A-308": {"prev": 2583, "curr": 2753, "usage": 170}, "A-309": {"prev": 2458, "curr": 3121, "usage": 663},
+            "A-401": {"prev": 3689, "curr": 3939, "usage": 250}, "A-402": {"prev": 342, "curr": 772, "usage": 430}, "A-403": {"prev": 2995, "curr": 3183, "usage": 188}, "A-405": {"prev": 246, "curr": 565, "usage": 319}, "A-406": {"prev": 5994, "curr": 6298, "usage": 304}, "A-407": {"prev": 5126, "curr": 5375, "usage": 249}, "A-408": {"prev": 6313, "curr": 6639, "usage": 326}, "A-409": {"prev": 2292, "curr": 2541, "usage": 249},
+            "A-501": {"prev": 2868, "curr": 2978, "usage": 110}, "A-502": {"prev": 6407, "curr": 6734, "usage": 327}, "A-503": {"prev": 264, "curr": 926, "usage": 662}, "A-505": {"prev": 9454, "curr": 9779, "usage": 325}, "A-506": {"prev": 3883, "curr": 4105, "usage": 222}, "A-507": {"prev": 1026, "curr": 1223, "usage": 197}, "A-508": {"prev": 699, "curr": 900, "usage": 201}, "A-509": {"prev": 6432, "curr": 6636, "usage": 204},
+            "A-601": {"prev": 9942, "curr": 307, "usage": 365}, "A-602": {"prev": 7594, "curr": 7934, "usage": 340}, "A-603": {"prev": 385, "curr": 739, "usage": 354}, "A-605": {"prev": 4692, "curr": 4862, "usage": 170}, "A-606": {"prev": 5783, "curr": 6049, "usage": 266}, "A-607": {"prev": 8619, "curr": 8900, "usage": 281}, "A-608": {"prev": 171, "curr": 693, "usage": 522}, "A-609": {"prev": 8115, "curr": 8445, "usage": 330},
+            "A-701": {"prev": 2256, "curr": 2469, "usage": 213}, "A-702": {"prev": 8826, "curr": 9087, "usage": 261}, "A-703": {"prev": 9761, "curr": 9939, "usage": 178}, "A-705": {"prev": 4677, "curr": 4876, "usage": 199}, "A-706": {"prev": 8029, "curr": 8304, "usage": 275}, "A-707": {"prev": 8886, "curr": 9136, "usage": 250}, "A-708": {"prev": 4706, "curr": 5057, "usage": 351}, "A-709": {"prev": 9271, "curr": 9531, "usage": 260},
+            "A-801": {"prev": 6195, "curr": 6574, "usage": 379}, "A-802": {"prev": 330, "curr": 724, "usage": 394}, "A-803": {"prev": 9388, "curr": 9738, "usage": 350}, "A-805": {"prev": 8808, "curr": 9015, "usage": 207}, "A-806": {"prev": 1649, "curr": 1816, "usage": 167}, "A-807": {"prev": 8269, "curr": 8588, "usage": 319}, "A-808": {"prev": 764, "curr": 1076, "usage": 312}, "A-809": {"prev": 9207, "curr": 9447, "usage": 240},
+            "A-901": {"prev": 3388, "curr": 3538, "usage": 150}, "A-902": {"prev": 4953, "curr": 5339, "usage": 386}, "A-903": {"prev": 2291, "curr": 2451, "usage": 160}, "A-905": {"prev": 3148, "curr": 3360, "usage": 212}, "A-906": {"prev": 882, "curr": 1222, "usage": 340}, "A-907": {"prev": 7334, "curr": 7585, "usage": 251}, "A-908": {"prev": 7615, "curr": 7718, "usage": 103}, "A-909": {"prev": 4370, "curr": 4632, "usage": 262},
+            "A-1001": {"prev": 5337, "curr": 5705, "usage": 368}, "A-1002": {"prev": 1446, "curr": 2054, "usage": 608}, "A-1003": {"prev": 2626, "curr": 2880, "usage": 254}, "A-1005": {"prev": 7709, "curr": 8013, "usage": 304}, "A-1006": {"prev": 6366, "curr": 6654, "usage": 288}, "A-1007": {"prev": 8575, "curr": 8826, "usage": 251}, "A-1008": {"prev": 3116, "curr": 3399, "usage": 283}, "A-1009": {"prev": 1065, "curr": 1375, "usage": 310},
+            "B-101": {"prev": 8086, "curr": 8334, "usage": 248}, "B-102": {"prev": 1196, "curr": 1376, "usage": 180}, "B-103": {"prev": 1250, "curr": 1393, "usage": 143}, "B-105": {"prev": 279, "curr": 475, "usage": 196}, "B-106": {"prev": 7489, "curr": 7594, "usage": 105}, "B-107": {"prev": 2430, "curr": 2519, "usage": 89}, "B-108": {"prev": 8548, "curr": 8968, "usage": 420}, "B-109": {"prev": 4806, "curr": 4992, "usage": 186},
+            "B-110": {"prev": 3571, "curr": 3773, "usage": 202}, "B-111": {"prev": 4115, "curr": 4389, "usage": 274}, "B-201": {"prev": 7237, "curr": 7562, "usage": 325}, "B-202": {"prev": 9293, "curr": 9430, "usage": 137}, "B-203": {"prev": 5399, "curr": 5547, "usage": 148}, "B-205": {"prev": 3196, "curr": 3361, "usage": 165}, "B-206": {"prev": 865, "curr": 1067, "usage": 202}, "B-207": {"prev": 319, "curr": 452, "usage": 133},
+            "B-208": {"prev": 2483, "curr": 2862, "usage": 379}, "B-209": {"prev": 5993, "curr": 6146, "usage": 153}, "B-210": {"prev": 7916, "curr": 8108, "usage": 192}, "B-211": {"prev": 9134, "curr": 9474, "usage": 340}, "B-301": {"prev": 2541, "curr": 2662, "usage": 121}, "B-302": {"prev": 7162, "curr": 7277, "usage": 115}, "B-303": {"prev": 5460, "curr": 5664, "usage": 204}, "B-305": {"prev": 5436, "curr": 5554, "usage": 118},
+            "B-306": {"prev": 2398, "curr": 2802, "usage": 404}, "B-307": {"prev": 2408, "curr": 2503, "usage": 95}, "B-308": {"prev": 7645, "curr": 7729, "usage": 84}, "B-309": {"prev": 5108, "curr": 5346, "usage": 238}, "B-310": {"prev": 1016, "curr": 1215, "usage": 199}, "B-311": {"prev": 654, "curr": 883, "usage": 229}, "B-401": {"prev": 1346, "curr": 1618, "usage": 272}, "B-402": {"prev": 416, "curr": 621, "usage": 205},
+            "B-403": {"prev": 250, "curr": 515, "usage": 265}, "B-405": {"prev": 5222, "curr": 5378, "usage": 156}, "B-406": {"prev": 5108, "curr": 5360, "usage": 252}, "B-407": {"prev": 5109, "curr": 5250, "usage": 141}, "B-408": {"prev": 2722, "curr": 2831, "usage": 109}, "B-409": {"prev": 6109, "curr": 6335, "usage": 226}, "B-410": {"prev": 7801, "curr": 8003, "usage": 202}, "B-411": {"prev": 3229, "curr": 3468, "usage": 239},
+            "B-501": {"prev": 3255, "curr": 3625, "usage": 370}, "B-502": {"prev": 7835, "curr": 8000, "usage": 165}, "B-503": {"prev": 3142, "curr": 3273, "usage": 131}, "B-505": {"prev": 2590, "curr": 2794, "usage": 204}, "B-506": {"prev": 3288, "curr": 3537, "usage": 249}, "B-507": {"prev": 852, "curr": 1001, "usage": 149}, "B-508": {"prev": 9293, "curr": 9601, "usage": 308}, "B-509": {"prev": 1364, "curr": 1714, "usage": 350},
+            "B-510": {"prev": 4918, "curr": 5210, "usage": 292}, "B-511": {"prev": 7743, "curr": 7903, "usage": 160}, "B-601": {"prev": 3245, "curr": 3264, "usage": 19}, "B-602": {"prev": 751, "curr": 984, "usage": 233}, "B-603": {"prev": 8585, "curr": 8743, "usage": 158}, "B-605": {"prev": 576, "curr": 717, "usage": 141}, "B-606": {"prev": 4660, "curr": 4796, "usage": 136}, "B-607": {"prev": 7772, "curr": 7900, "usage": 128},
+            "B-608": {"prev": 3346, "curr": 3574, "usage": 228}, "B-609": {"prev": 4580, "curr": 4731, "usage": 151}, "B-610": {"prev": 9203, "curr": 9379, "usage": 176}, "B-611": {"prev": 4675, "curr": 4983, "usage": 308}, "B-701": {"prev": 3681, "curr": 3781, "usage": 100}, "B-702": {"prev": 2707, "curr": 2965, "usage": 258}, "B-703": {"prev": 381, "curr": 648, "usage": 267}, "B-705": {"prev": 5741, "curr": 5913, "usage": 172},
+            "B-706": {"prev": 982, "curr": 1081, "usage": 99}, "B-707": {"prev": 7854, "curr": 8060, "usage": 206}, "B-708": {"prev": 7048, "curr": 7193, "usage": 145}, "B-709": {"prev": 4658, "curr": 4930, "usage": 272}, "B-710": {"prev": 8593, "curr": 8713, "usage": 120}, "B-711": {"prev": 4446, "curr": 4651, "usage": 205}, "B-801": {"prev": 2034, "curr": 2169, "usage": 135}, "B-802": {"prev": 8284, "curr": 8423, "usage": 139},
+            "B-803": {"prev": 6936, "curr": 7124, "usage": 188}, "B-805": {"prev": 8601, "curr": 8799, "usage": 198}, "B-806": {"prev": 2835, "curr": 3095, "usage": 260}, "B-807": {"prev": 1610, "curr": 1658, "usage": 48}, "B-808": {"prev": 8255, "curr": 8442, "usage": 187}, "B-809": {"prev": 7166, "curr": 7423, "usage": 257}, "B-810": {"prev": 9240, "curr": 9334, "usage": 94}, "B-811": {"prev": 8168, "curr": 8339, "usage": 171},
+            "B-901": {"prev": 644, "curr": 848, "usage": 204}, "B-902": {"prev": 5230, "curr": 5459, "usage": 229}, "B-903": {"prev": 6559, "curr": 6766, "usage": 207}, "B-905": {"prev": 6248, "curr": 6591, "usage": 343}, "B-906": {"prev": 9778, "curr": 9968, "usage": 190}, "B-907": {"prev": 3862, "curr": 3915, "usage": 53}, "B-908": {"prev": 3603, "curr": 3694, "usage": 91}, "B-909": {"prev": 4317, "curr": 4531, "usage": 214},
+            "B-910": {"prev": 215, "curr": 353, "usage": 138}, "B-911": {"prev": 2063, "curr": 2218, "usage": 155}, "B-1001": {"prev": 5530, "curr": 5637, "usage": 107}, "B-1002": {"prev": 562, "curr": 727, "usage": 165}, "B-1003": {"prev": 1311, "curr": 1624, "usage": 313}, "B-1005": {"prev": 8886, "curr": 9099, "usage": 213}, "B-1006": {"prev": 2964, "curr": 3161, "usage": 197}, "B-1007": {"prev": 9462, "curr": 9682, "usage": 220},
+            "B-1008": {"prev": 3414, "curr": 3592, "usage": 178}, "B-1009": {"prev": 3863, "curr": 4239, "usage": 376}, "B-1010": {"prev": 5898, "curr": 6118, "usage": 220}, "B-1011": {"prev": 9324, "curr": 9511, "usage": 187}, "B-1101": {"prev": 9221, "curr": 9430, "usage": 209}, "B-1102": {"prev": 5710, "curr": 5878, "usage": 168}, "B-1103": {"prev": 3078, "curr": 3171, "usage": 93}, "B-1105": {"prev": 430, "curr": 533, "usage": 103},
+            "B-1106": {"prev": 5648, "curr": 5791, "usage": 143}, "B-1107": {"prev": 3617, "curr": 3773, "usage": 156}, "B-1108": {"prev": 2602, "curr": 3087, "usage": 485}, "B-1109": {"prev": 4001, "curr": 4204, "usage": 203}, "B-1110": {"prev": 3741, "curr": 3923, "usage": 182}, "B-1111": {"prev": 8402, "curr": 8647, "usage": 245}, "B-1201": {"prev": 5261, "curr": 5323, "usage": 62}, "B-1202": {"prev": 2144, "curr": 2200, "usage": 56},
+            "B-1203": {"prev": 7354, "curr": 7559, "usage": 205}, "B-1205": {"prev": 6087, "curr": 6143, "usage": 56}, "B-1206": {"prev": 3034, "curr": 3273, "usage": 239}, "B-1207": {"prev": 2434, "curr": 2716, "usage": 282}, "B-1208": {"prev": 9433, "curr": 9643, "usage": 210}, "B-1209": {"prev": 1061, "curr": 1194, "usage": 133}, "B-1210": {"prev": 1467, "curr": 1757, "usage": 290}, "B-1211": {"prev": 4944, "curr": 5241, "usage": 297},
+            "C-101": {"prev": 4748, "curr": 5035, "usage": 287}, "C-102": {"prev": 3095, "curr": 3295, "usage": 200}, "C-103": {"prev": 6414, "curr": 6731, "usage": 317}, "C-105": {"prev": 7529, "curr": 7708, "usage": 179}, "C-106": {"prev": 5989, "curr": 6279, "usage": 290}, "C-107": {"prev": 3468, "curr": 3601, "usage": 133}, "C-108": {"prev": 2231, "curr": 2326, "usage": 95}, "C-109": {"prev": 9398, "curr": 9583, "usage": 185},
+            "C-201": {"prev": 1525, "curr": 1766, "usage": 241}, "C-202": {"prev": 4073, "curr": 4216, "usage": 143}, "C-203": {"prev": 8060, "curr": 8350, "usage": 290}, "C-205": {"prev": 9809, "curr": 28, "usage": 219}, "C-206": {"prev": 7447, "curr": 7556, "usage": 109}, "C-207": {"prev": 8113, "curr": 8502, "usage": 389}, "C-208": {"prev": 6979, "curr": 7234, "usage": 255}, "C-209": {"prev": 5359, "curr": 5507, "usage": 148},
+            "C-301": {"prev": 2260, "curr": 2513, "usage": 253}, "C-302": {"prev": 5889, "curr": 6041, "usage": 152}, "C-303": {"prev": 2472, "curr": 2679, "usage": 207}, "C-305": {"prev": 2704, "curr": 2851, "usage": 147}, "C-306": {"prev": 4650, "curr": 4807, "usage": 157}, "C-307": {"prev": 3638, "curr": 3845, "usage": 207}, "C-308": {"prev": 2534, "curr": 2734, "usage": 200}, "C-309": {"prev": 1298, "curr": 1396, "usage": 98},
+            "C-401": {"prev": 9540, "curr": 9904, "usage": 364}, "C-402": {"prev": 3874, "curr": 4012, "usage": 138}, "C-403": {"prev": 6348, "curr": 6573, "usage": 225}, "C-405": {"prev": 5630, "curr": 5853, "usage": 223}, "C-406": {"prev": 7439, "curr": 7646, "usage": 207}, "C-407": {"prev": 7428, "curr": 7740, "usage": 312}, "C-408": {"prev": 4120, "curr": 4330, "usage": 210}, "C-409": {"prev": 3700, "curr": 3891, "usage": 191},
+            "C-501": {"prev": 3689, "curr": 3874, "usage": 185}, "C-502": {"prev": 5207, "curr": 5356, "usage": 149}, "C-503": {"prev": 4729, "curr": 4870, "usage": 141}, "C-505": {"prev": 9139, "curr": 9230, "usage": 91}, "C-506": {"prev": 5483, "curr": 5814, "usage": 331}, "C-507": {"prev": 8831, "curr": 8895, "usage": 64}, "C-508": {"prev": 4734, "curr": 4931, "usage": 197}, "C-509": {"prev": 6755, "curr": 6956, "usage": 201},
+            "C-601": {"prev": 5348, "curr": 5525, "usage": 177}, "C-602": {"prev": 1129, "curr": 1308, "usage": 179}, "C-603": {"prev": 34, "curr": 249, "usage": 215}, "C-605": {"prev": 8378, "curr": 8628, "usage": 250}, "C-606": {"prev": 7919, "curr": 8102, "usage": 183}, "C-607": {"prev": 8411, "curr": 8567, "usage": 156}, "C-608": {"prev": 1948, "curr": 1960, "usage": 12}, "C-609": {"prev": 4922, "curr": 5099, "usage": 177},
+            "C-701": {"prev": 443, "curr": 846, "usage": 403}, "C-702": {"prev": 685, "curr": 960, "usage": 275}, "C-703": {"prev": 2099, "curr": 2255, "usage": 156}, "C-705": {"prev": 7682, "curr": 7780, "usage": 98}, "C-706": {"prev": 3601, "curr": 3849, "usage": 248}, "C-707": {"prev": 6833, "curr": 6988, "usage": 155}, "C-708": {"prev": 4064, "curr": 4270, "usage": 206}, "C-709": {"prev": 8273, "curr": 8489, "usage": 216},
+            "C-801": {"prev": 2500, "curr": 2757, "usage": 257}, "C-802": {"prev": 8850, "curr": 9065, "usage": 215}, "C-803": {"prev": 4516, "curr": 4651, "usage": 135}, "C-805": {"prev": 4417, "curr": 4523, "usage": 106}, "C-806": {"prev": 2059, "curr": 2338, "usage": 279}, "C-807": {"prev": 2393, "curr": 2532, "usage": 139}, "C-808": {"prev": 9776, "curr": 35, "usage": 259}, "C-809": {"prev": 415, "curr": 535, "usage": 120},
+            "C-901": {"prev": 6284, "curr": 6391, "usage": 107}, "C-902": {"prev": 1315, "curr": 1532, "usage": 217}, "C-903": {"prev": 3676, "curr": 3733, "usage": 57}, "C-905": {"prev": 8354, "curr": 8519, "usage": 165}, "C-906": {"prev": 763, "curr": 927, "usage": 164}, "C-907": {"prev": 1740, "curr": 1912, "usage": 172}, "C-908": {"prev": 1312, "curr": 1437, "usage": 125}, "C-909": {"prev": 9788, "curr": 41, "usage": 253},
+            "C-1001": {"prev": 9426, "curr": 9555, "usage": 129}, "C-1002": {"prev": 580, "curr": 881, "usage": 301}, "C-1003": {"prev": 5740, "curr": 5834, "usage": 94}, "C-1005": {"prev": 2122, "curr": 2265, "usage": 143}, "C-1006": {"prev": 9578, "curr": 9754, "usage": 176}, "C-1007": {"prev": 5646, "curr": 5800, "usage": 154}, "C-1008": {"prev": 9803, "curr": 9920, "usage": 117}, "C-1009": {"prev": 8299, "curr": 8401, "usage": 102},
+            "C-1101": {"prev": 4564, "curr": 4690, "usage": 126}, "C-1102": {"prev": 1705, "curr": 1936, "usage": 231}, "C-1103": {"prev": 5586, "curr": 5791, "usage": 205}, "C-1105": {"prev": 1358, "curr": 1490, "usage": 132}, "C-1106": {"prev": 693, "curr": 870, "usage": 177}, "C-1107": {"prev": 9353, "curr": 9561, "usage": 208}, "C-1108": {"prev": 662, "curr": 890, "usage": 228}, "C-1109": {"prev": 834, "curr": 1064, "usage": 230},
+            "C-1201": {"prev": 6240, "curr": 6538, "usage": 298}, "C-1202": {"prev": 3315, "curr": 3485, "usage": 170}, "C-1203": {"prev": 9743, "curr": 9980, "usage": 237}, "C-1205": {"prev": 2072, "curr": 2243, "usage": 171}, "C-1206": {"prev": 9830, "curr": 82, "usage": 252}, "C-1207": {"prev": 964, "curr": 1124, "usage": 160}, "C-1208": {"prev": 1684, "curr": 1926, "usage": 242}, "C-1209": {"prev": 7808, "curr": 7874, "usage": 66}
+        };
+
+        function restoreElectric202611Baseline(interactive = false) {
+            if (interactive) {
+                const ok = window.confirm('전기 11월(25일) 항목에 [전기.xlsx]의 당월지침(296세대)을 일괄 입력하시겠습니까?\n(12월 미입력 세대의 전월지침도 11월 당월지침으로 자동 연동됩니다.)');
+                if (!ok) return;
+            }
+            if (!state.records.electric[11]) state.records.electric[11] = {};
+            if (!state.records.electric[12]) state.records.electric[12] = {};
+
+            Object.keys(ELECTRIC_2026_11_DATA).forEach(unitId => {
+                const item = ELECTRIC_2026_11_DATA[unitId];
+                const rec11 = getRecord(unitId, 'electric', 11);
+                rec11.prev = item.prev;
+                rec11.curr = item.curr;
+                rec11.status = 'normal';
+
+                // 12월 항목이 아직 미입력 상태라면 전월지침을 11월 당월지침으로 자동 동기화
+                const rec12 = getRecord(unitId, 'electric', 12);
+                if (rec12.curr === null || rec12.curr === '') {
+                    rec12.prev = item.curr;
+                    rec12.prevUsage = item.usage;
+                }
+            });
+
+            state.electric202611Applied = true;
+            state.meterType = 'electric';
+            state.selectedMonth = 11;
+
+            if (interactive) {
+                saveState();
+                renderAll();
+                showToast('⚡ 전기 11월(25일) 당월지침(296세대)이 모두 입력되었습니다.');
+            }
+        }
+
         // 수도검침2026 12월.xlsx 기준 296세대 실제 전월지침 (A동 80 + B동 120 + C동 96)
         const WATER_2026_12_PREV = {
             "A-101": 3198, "A-102": 5655, "A-103": 5824, "A-105": 1244, "A-106": 4828, "A-107": 5400, "A-108": 2423, "A-109": 5207, "A-201": 6662, "A-202": 6015,
@@ -907,6 +986,25 @@
                                     status: 'normal',
                                     memo: ''
                                 };
+                            } else if (mType === 'electric' && ELECTRIC_2026_11_DATA[u.id] !== undefined) {
+                                const eItem = ELECTRIC_2026_11_DATA[u.id];
+                                if (m === 11) {
+                                    state.records[mType][m][u.id] = {
+                                        prev: eItem.prev,
+                                        prevUsage: 0,
+                                        curr: eItem.curr,
+                                        status: 'normal',
+                                        memo: ''
+                                    };
+                                } else {
+                                    state.records[mType][m][u.id] = {
+                                        prev: eItem.curr,
+                                        prevUsage: eItem.usage,
+                                        curr: null,
+                                        status: 'normal',
+                                        memo: ''
+                                    };
+                                }
                             } else {
                                 const seed = (u.roomNo * 13 + idx * 7);
                                 const prev = 12400 + (seed % 7800);
@@ -946,6 +1044,10 @@
             // 기존 index_11 브라우저 캐시가 있더라도 2026.12 수도 전월지침 1회 자동 동기화 (당월 입력값 보존)
             if (!state.waterPrev202612Applied) {
                 restoreWater202612Baseline(false);
+            }
+            // 기존 브라우저 캐시가 있더라도 2026.11.25 전기 당월지침(296세대) 1회 자동 반영
+            if (!state.electric202611Applied) {
+                restoreElectric202611Baseline(false);
             }
             saveState();
             renderAll();
